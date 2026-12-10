@@ -5,16 +5,19 @@ import {
   DatabaseZap,
   FileUp,
   GraduationCap,
+  LogIn,
+  LogOut,
   Plus,
   Search,
   Share2,
   X,
 } from "lucide-react";
 import { api } from "../api/client";
-import type { LearnerProfile, SearchResult } from "../types/graph";
+import type { AuthUser, LearnerProfile, SearchResult } from "../types/graph";
 
 interface TopNavProps {
   profile: LearnerProfile | null;
+  user: AuthUser | null;
   unsatisfiedCount: number;
   shareUrl: string;
   onClickHome: () => void;
@@ -25,10 +28,13 @@ interface TopNavProps {
   onOpenResolver: () => void;
   onOpenDiagnostic: () => void;
   onOpenIngestion: () => void;
+  onOpenAuth: () => void;
+  onLogout: () => void;
 }
 
 export function TopNav({
   profile,
+  user,
   unsatisfiedCount,
   shareUrl,
   onClickHome,
@@ -39,12 +45,16 @@ export function TopNav({
   onOpenResolver,
   onOpenDiagnostic,
   onOpenIngestion,
+  onOpenAuth,
+  onLogout,
 }: TopNavProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const q = query.trim();
@@ -68,6 +78,9 @@ export function TopNav({
     const handler = (e: MouseEvent) => {
       if (boxRef.current && !boxRef.current.contains(e.target as Node)) {
         setOpen(false);
+      }
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false);
       }
     };
     document.addEventListener("mousedown", handler);
@@ -286,6 +299,66 @@ export function TopNav({
           )}
           <span className="hidden xl:inline">{copied ? "Copied" : "Share"}</span>
         </button>
+
+        {/* Auth: Sign in / Account Menu */}
+        {user ? (
+          <div ref={userMenuRef} className="relative">
+            <button
+              onClick={() => setUserMenuOpen((prev) => !prev)}
+              title={`Signed in as ${user.email}`}
+              className="inline-flex items-center gap-1.5 rounded border border-neutral-300 bg-white px-2 py-1 text-xs font-medium text-neutral-800 transition hover:bg-[#f8f9fa]"
+            >
+              {user.avatar_url ? (
+                <img
+                  src={user.avatar_url}
+                  alt={user.name}
+                  referrerPolicy="no-referrer"
+                  className="h-5 w-5 rounded-full object-cover"
+                />
+              ) : (
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-neutral-900 text-[10px] font-bold text-white">
+                  {user.name.charAt(0).toUpperCase()}
+                </span>
+              )}
+              <span className="hidden md:inline max-w-[100px] truncate">{user.name}</span>
+            </button>
+
+            {userMenuOpen && (
+              <div className="absolute right-0 top-10 z-50 w-60 rounded border border-neutral-300 bg-white shadow-lg">
+                <div className="border-b border-neutral-200 px-3 py-2.5">
+                  <div className="truncate text-xs font-semibold text-neutral-900">
+                    {user.name}
+                  </div>
+                  <div className="truncate text-[11px] text-neutral-500">{user.email}</div>
+                  <div className="mt-1 inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800">
+                    <Check className="h-3 w-3" />
+                    Progress saved to account
+                  </div>
+                </div>
+                <div className="p-1">
+                  <button
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      void onLogout();
+                    }}
+                    className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs font-medium text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Sign out
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <button
+            onClick={onOpenAuth}
+            className="inline-flex items-center gap-1.5 rounded border border-[#0645ad] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0645ad] transition hover:bg-blue-50"
+          >
+            <LogIn className="h-3.5 w-3.5" />
+            <span>Sign in</span>
+          </button>
+        )}
       </div>
     </header>
   );

@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import { Layers } from "lucide-react";
 import {
   Background,
   BackgroundVariant,
@@ -198,6 +199,7 @@ interface KnowledgeGraphProps {
   onSelectNode: (nodeId: string) => void;
   onUnselect: () => void;
   onOpenConceptPage: (nodeId: string) => void;
+  onSwitchToAreas?: () => void;
   learningPath: LearningPath | null;
 }
 
@@ -213,6 +215,7 @@ function KnowledgeGraphInner({
   onSelectNode,
   onUnselect,
   onOpenConceptPage,
+  onSwitchToAreas,
   learningPath,
 }: KnowledgeGraphProps) {
   const { fitView } = useReactFlow();
@@ -331,6 +334,17 @@ function KnowledgeGraphInner({
       {/* Domain Filter Bar */}
       <div className="pointer-events-none absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2">
         <div className="pointer-events-auto flex flex-wrap items-center gap-1 rounded border border-neutral-300 bg-white p-1 shadow-xs">
+          {onSwitchToAreas && (
+            <>
+              <button
+                onClick={onSwitchToAreas}
+                className="inline-flex items-center gap-1 rounded-[3px] border border-neutral-300 bg-[#f8f9fa] px-2.5 py-1 text-xs font-medium text-neutral-800 hover:bg-neutral-900 hover:text-white transition"
+              >
+                <Layers className="h-3.5 w-3.5" /> Areas
+              </button>
+              <span className="mx-0.5 text-neutral-300">|</span>
+            </>
+          )}
           <button
             onClick={() => onSelectDomain(null)}
             className={`rounded-[3px] px-2.5 py-1 text-xs font-medium transition ${

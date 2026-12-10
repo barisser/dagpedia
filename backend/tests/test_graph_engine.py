@@ -361,3 +361,43 @@ def test_entire_dagpedia_graph_zero_gaps_and_zero_redundant_edges():
         assert expected in flrw_ancestors, f"Missing {expected} in FLRW ancestry"
 
 
+def test_hierarchical_leiden_clustering_and_expand():
+    """Verify organic Leiden clustering, cached LLM naming, and lazy cluster expansion."""
+    with TestClient(app) as client:
+        res = client.get("/api/graph/clusters?level=0")
+        assert res.status_code == 200
+        data = res.json()
+        assert data["total_concepts"] >= 180
+        assert 5 <= len(data["clusters"]) <= 20
+        assert len(data["edges"]) >= 10
+        assert data["llm_named_count"] >= 1  # untouched seed clusters hit seed_cluster_cache.json
+
+        # Every concept is assigned to exactly one Level-0 cluster
+        covered = sum(c["node_count"] for c in data["clusters"])
+        assert covered == data["total_concepts"]
+
+        # Ordered monotonically by mean topological depth
+        depths = [c["mean_depth"] for c in data["clusters"]]
+        assert depths == sorted(depths)
+
+        # Expand a macro cluster with sub-clusters
+        macro_with_subs = next(c for c in data["clusters"] if c["child_cluster_ids"])
+        exp = client.get(f"/api/graph/clusters/{macro_with_subs['id']}/expand")
+        assert exp.status_code == 200
+        exp_data = exp.json()
+        assert len(exp_data["child_clusters"]) >= 2
+
+        # Expand directly to leaf concept cards
+        leaf_exp = client.get(f"/api/graph/clusters/{macro_with_subs['id']}/expand?leaf=true")
+        assert leaf_exp.status_code == 200
+        leaf_data = leaf_exp.json()
+        assert len(leaf_data["nodes"]) == macro_with_subs["node_count"]
+        assert len(leaf_data["edges"]) >= 1
+
+        # Rebuild without LLM preserves cached LLM titles
+        reb = client.post("/api/graph/clusters/rebuild", json={"use_llm": False})
+        assert reb.status_code == 200
+        assert reb.json()["llm_named_count"] == data["llm_named_count"]
+
+
+

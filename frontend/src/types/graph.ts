@@ -78,6 +78,32 @@ export interface LearnerProfile {
   };
 }
 
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  avatar_url?: string | null;
+  learner_share_token: string;
+}
+
+export interface AuthConfig {
+  google_enabled: boolean;
+  google_client_id: string | null;
+  ga_measurement_id?: string | null;
+}
+
+export interface AuthSession {
+  authenticated: boolean;
+  user: AuthUser | null;
+  profile: LearnerProfile | null;
+}
+
+export interface AuthLoginResponse {
+  user: AuthUser;
+  profile: LearnerProfile;
+  merged_count: number;
+}
+
 export interface LearningPathStep {
   order: number;
   node: ConceptNode;
@@ -196,4 +222,44 @@ export interface ResolveUnsatisfiedResult {
   reused_existing_ids: string[];
   remaining_unsatisfied_count: number;
   pedagogical_audit: Record<string, unknown>;
+}
+
+export interface ClusterNode {
+  id: string;
+  parent_id?: string | null;
+  level: number;
+  title: string;
+  summary: string;
+  mean_depth: number;
+  min_difficulty: number;
+  max_difficulty: number;
+  node_count: number;
+  member_ids: string[];
+  hub_titles: string[];
+  child_cluster_ids: string[];
+  is_llm_named: boolean;
+}
+
+export interface ClusterEdge {
+  id: string;
+  source_id: string;
+  target_id: string;
+  edge_count: number;
+  reverse_edge_count: number;
+}
+
+export interface ClusterGraphPayload {
+  level: number;
+  clusters: ClusterNode[];
+  edges: ClusterEdge[];
+  total_concepts: number;
+  llm_named_count: number;
+}
+
+export interface ClusterExpandPayload {
+  cluster: ClusterNode;
+  child_clusters: ClusterNode[];
+  child_cluster_edges: ClusterEdge[];
+  nodes: ConceptNode[];
+  edges: ConceptEdge[];
 }

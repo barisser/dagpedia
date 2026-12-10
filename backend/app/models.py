@@ -96,6 +96,35 @@ class LearnerProfile(Base):
     mastery_records: Mapped[list["LearnerMastery"]] = relationship(
         "LearnerMastery", back_populates="learner", cascade="all, delete-orphan"
     )
+    user_account: Mapped["UserAccount | None"] = relationship(
+        "UserAccount", back_populates="learner_profile", uselist=False
+    )
+
+
+class UserAccount(Base):
+    """Authenticated user account (Google OAuth) linked 1-to-1 with a persistent LearnerProfile."""
+
+    __tablename__ = "user_accounts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    google_sub: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
+    email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    avatar_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    learner_profile_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("learner_profiles.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
+        index=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    last_login_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    learner_profile: Mapped["LearnerProfile"] = relationship(
+        "LearnerProfile", back_populates="user_account"
+    )
 
 
 class LearnerMastery(Base):
@@ -136,4 +165,36 @@ class IngestionJob(Base):
     validation_report: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class ClusterSummaryCache(Base):
+    """Persistent cache of LLM-generated cluster titles/summaries keyed by member_signature."""
+
+    __tablename__ = "cluster_summary_cache"
+
+    member_signature: Mapped[str] = mapped_column(String(32), primary_key=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    provider_used: Mapped[str] = mapped_column(String(40), nullable=False, default="heuristic")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ConceptCluster(Base):
+    """Organically computed Leiden hierarchical cluster (Level 0 = macro, Level 1 = meso)."""
+
+    __tablename__ = "concept_clusters"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    parent_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    level: Mapped[int] = mapped_column(Integer, nullable=False, default=0, index=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    mean_depth: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    min_difficulty: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    max_difficulty: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
+    member_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    hub_titles: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    member_signature: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    is_llm_named: Mapped[bool] = mapped_column(default=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)

@@ -23,6 +23,16 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-3-5-haiku-latest"
 
+    # Authentication (Google Identity Services + signed HttpOnly session cookie)
+    google_client_id: str = ""
+    auth_secret_key: str = "dev-insecure-dagpedia-session-secret-change-in-prod"
+    session_cookie_name: str = "dagpedia_session"
+    session_cookie_secure: bool = False
+    session_max_age_days: int = 30
+
+    # Analytics (Google Analytics 4 Measurement ID, e.g. G-XXXXXXXXXX)
+    ga_measurement_id: str = ""
+
     @property
     def effective_database_url(self) -> str:
         if self.database_url:

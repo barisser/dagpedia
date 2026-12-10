@@ -4,6 +4,9 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import ConceptEdge, ConceptNode
 from app.schemas import (
+    ClusterExpandOut,
+    ClusterGraphPayloadOut,
+    ClusterRebuildRequest,
     ConceptEdgeCreate,
     ConceptEdgeOut,
     ConceptNodeCreate,
@@ -11,6 +14,11 @@ from app.schemas import (
     EnrichNodeRequest,
     GraphPayloadOut,
     SearchResultOut,
+)
+from app.services.clustering import (
+    expand_cluster,
+    get_cluster_graph,
+    rebuild_clusters,
 )
 from app.services.dag_rules import DAG_RULES_PROMPT_BLOCK
 from app.services.graph_engine import (
@@ -75,6 +83,43 @@ def get_graph(
             "unsatisfied_nodes": unsatisfied_count,
             "max_depth": max_depth,
         },
+    )
+
+
+@router.get("/graph/clusters", response_model=ClusterGraphPayloadOut)
+def get_graph_clusters(
+    level: int = Query(default=0, ge=0, le=1),
+    db: Session = Depends(get_db),
+):
+    """Return organically computed Leiden hierarchical clusters + bundled directed edges."""
+    return get_cluster_graph(db, level=level)
+
+
+@router.get("/graph/clusters/{cluster_id}/expand", response_model=ClusterExpandOut)
+def expand_graph_cluster(
+    cluster_id: str,
+    leaf: bool = Query(default=False),
+    db: Session = Depends(get_db),
+):
+    """Expand a cluster into its sub-clusters (or leaf concept cards when leaf=true or indivisible)."""
+    out = expand_cluster(db, cluster_id=cluster_id, leaf=leaf)
+    if out is None:
+        raise HTTPException(status_code=404, detail="Cluster not found")
+    return out
+
+
+@router.post("/graph/clusters/rebuild", response_model=ClusterGraphPayloadOut)
+async def rebuild_graph_clusters(
+    payload: ClusterRebuildRequest,
+    db: Session = Depends(get_db),
+):
+    """Recompute the Leiden hierarchy and optionally name uncached clusters via LLM."""
+    return await rebuild_clusters(
+        db,
+        use_llm=payload.use_llm,
+        force_rename=payload.force_rename,
+        provider=payload.provider,
+        api_key=payload.api_key,
     )
 
 

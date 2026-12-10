@@ -1,6 +1,11 @@
 import type {
   AIProviderStatus,
+  AuthConfig,
+  AuthLoginResponse,
+  AuthSession,
   BacktrackResult,
+  ClusterExpandPayload,
+  ClusterGraphPayload,
   ConceptNode,
   DiagnosticPrompt,
   GraphPayload,
@@ -17,6 +22,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || "";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...(init?.headers || {}),
@@ -31,10 +37,42 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  getAuthConfig: () => request<AuthConfig>("/api/auth/config"),
+
+  getAuthMe: () => request<AuthSession>("/api/auth/me"),
+
+  loginWithGoogle: (credential: string, guestShareToken?: string | null) =>
+    request<AuthLoginResponse>("/api/auth/google", {
+      method: "POST",
+      body: JSON.stringify({
+        credential,
+        guest_share_token: guestShareToken || null,
+      }),
+    }),
+
+  logout: () =>
+    request<{ status: string }>("/api/auth/logout", {
+      method: "POST",
+    }),
+
   getGraph: (domain?: string) =>
     request<GraphPayload>(
       domain ? `/api/graph?domain=${encodeURIComponent(domain)}` : "/api/graph"
     ),
+
+  getClusters: (level = 0) =>
+    request<ClusterGraphPayload>(`/api/graph/clusters?level=${level}`),
+
+  expandCluster: (clusterId: string, leaf = false) =>
+    request<ClusterExpandPayload>(
+      `/api/graph/clusters/${encodeURIComponent(clusterId)}/expand?leaf=${leaf ? "true" : "false"}`
+    ),
+
+  rebuildClusters: (opts?: { use_llm?: boolean; force_rename?: boolean; provider?: string }) =>
+    request<ClusterGraphPayload>("/api/graph/clusters/rebuild", {
+      method: "POST",
+      body: JSON.stringify(opts || {}),
+    }),
 
   getNode: (nodeId: string) =>
     request<ConceptNode>(`/api/nodes/${encodeURIComponent(nodeId)}`),

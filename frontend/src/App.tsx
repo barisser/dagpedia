@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { BookOpen, Loader2, X } from "lucide-react";
 import { api } from "./api/client";
 import { useLearner } from "./hooks/useLearner";
+import { trackEvent, trackPageView } from "./lib/analytics";
 import { TopNav } from "./components/TopNav";
+import { ClusteredGraph } from "./components/ClusteredGraph";
 import { KnowledgeGraph } from "./components/KnowledgeGraph";
 import { LearningPathPanel } from "./components/LearningPathPanel";
 import { NodeInspector } from "./components/NodeInspector";
@@ -12,6 +14,7 @@ import { ManuscriptModal } from "./components/ManuscriptModal";
 import { ResolverModal } from "./components/ResolverModal";
 import { DiagnosticModal } from "./components/DiagnosticModal";
 import { IngestionModal } from "./components/IngestionModal";
+import { AuthModal } from "./components/AuthModal";
 import type {
   ConceptNode,
   GraphPayload,
@@ -25,10 +28,20 @@ function parseConceptIdFromUrl(): string | null {
 }
 
 export default function App() {
-  const { profile, loading: learnerLoading, setMastery, refreshProfile, shareUrl } =
-    useLearner();
+  const {
+    profile,
+    user,
+    authConfig,
+    loading: learnerLoading,
+    setMastery,
+    refreshProfile,
+    loginWithGoogle,
+    logout,
+    shareUrl,
+  } = useLearner();
 
   const [graph, setGraph] = useState<GraphPayload | null>(null);
+  const [viewMode, setViewMode] = useState<"areas" | "full">("areas");
   const [activeDomain, setActiveDomain] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [pageConceptId, setPageConceptId] = useState<string | null>(() =>
@@ -41,6 +54,8 @@ export default function App() {
   const [showIngestion, setShowIngestion] = useState(false);
   const [showManuscript, setShowManuscript] = useState(false);
   const [showResolver, setShowResolver] = useState(false);
+  const [showAuth, setShowAuth] = useState(false);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [backtrackKeyword, setBacktrackKeyword] = useState<string | null>(null);
 
   // Sync browser back/forward navigation with /concept/:id
@@ -56,13 +71,17 @@ export default function App() {
     setPageConceptId(nodeId);
     setSelectedNodeId(nodeId);
     const search = window.location.search;
-    window.history.pushState(null, "", `/concept/${encodeURIComponent(nodeId)}${search}`);
+    const nextPath = `/concept/${encodeURIComponent(nodeId)}`;
+    window.history.pushState(null, "", `${nextPath}${search}`);
+    trackPageView(nextPath);
+    trackEvent("view_concept", { concept_id: nodeId });
   }, []);
 
   const closeConceptPage = useCallback(() => {
     setPageConceptId(null);
     const search = window.location.search;
     window.history.pushState(null, "", `/${search}`);
+    trackPageView("/");
   }, []);
 
   const loadGraph = useCallback(async (domain?: string | null) => {
@@ -102,6 +121,24 @@ export default function App() {
     return m;
   }, [graph]);
 
+  // Project to ONLY the exact ancestor cone when a learning path is active (scales to 100k+ nodes!)
+  const { visibleNodes, visibleEdges } = useMemo(() => {
+    if (!graph) return { visibleNodes: [], visibleEdges: [] };
+    if (!learningPath) {
+      return { visibleNodes: graph.nodes, visibleEdges: graph.edges };
+    }
+    const coneIds = new Set<string>([
+      ...learningPath.steps.map((s) => s.node.id),
+      ...learningPath.already_known_ids,
+    ]);
+    return {
+      visibleNodes: graph.nodes.filter((n) => coneIds.has(n.id)),
+      visibleEdges: graph.edges.filter(
+        (e) => coneIds.has(e.source_id) && coneIds.has(e.target_id)
+      ),
+    };
+  }, [graph, learningPath]);
+
   const selectedNode = selectedNodeId ? nodeMap[selectedNodeId] ?? null : null;
 
   const handleSelectTarget = useCallback(
@@ -112,6 +149,7 @@ export default function App() {
       setActiveDomain(null); // Show full DAG so all cross-domain prerequisites appear
       setTargetIds([nodeId]);
       setSelectedNodeId(nodeId);
+      trackEvent("trace_learning_path", { target_concept_id: nodeId });
     },
     [pageConceptId, closeConceptPage]
   );
@@ -158,6 +196,11 @@ export default function App() {
       cascadePrerequisites = false
     ) => {
       await setMastery(conceptId, status, { cascadePrerequisites });
+      trackEvent("update_mastery", {
+        concept_id: conceptId,
+        status,
+        cascade_prerequisites: cascadePrerequisites,
+      });
     },
     [setMastery]
   );
@@ -180,6 +223,7 @@ export default function App() {
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-white text-neutral-900">
       <TopNav
         profile={profile}
+        user={user}
         unsatisfiedCount={graph.stats.unsatisfied_nodes ?? 0}
         shareUrl={shareUrl}
         onClickHome={closeConceptPage}
@@ -190,7 +234,22 @@ export default function App() {
         onOpenResolver={() => setShowResolver(true)}
         onOpenDiagnostic={() => setShowDiagnostic(true)}
         onOpenIngestion={() => setShowIngestion(true)}
+        onOpenAuth={() => setShowAuth(true)}
+        onLogout={logout}
       />
+
+      {authNotice && (
+        <div className="z-20 flex items-center justify-between gap-3 border-b border-emerald-200 bg-emerald-50 px-4 py-1.5 text-xs text-emerald-950">
+          <span>{authNotice}</span>
+          <button
+            onClick={() => setAuthNotice(null)}
+            className="rounded p-0.5 text-emerald-800 hover:bg-emerald-100"
+            aria-label="Dismiss notification"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {pageConceptId ? (
         <ConceptPage
@@ -272,20 +331,37 @@ export default function App() {
             )}
 
             <div className="relative flex-1 overflow-hidden">
-              <KnowledgeGraph
-                concepts={graph.nodes}
-                edges={graph.edges}
-                domains={graph.domains}
-                activeDomain={activeDomain}
-                onSelectDomain={setActiveDomain}
-                mastery={profile?.mastery ?? {}}
-                frontierIds={profile?.frontier_ids ?? []}
-                selectedNodeId={selectedNodeId}
-                onSelectNode={handleSelectDagNode}
-                onUnselect={handleUnselect}
-                onOpenConceptPage={openConceptPage}
-                learningPath={learningPath}
-              />
+              {viewMode === "areas" && !learningPath && !activeDomain ? (
+                <ClusteredGraph
+                  totalNodes={graph.stats.total_nodes}
+                  mastery={profile?.mastery ?? {}}
+                  frontierIds={profile?.frontier_ids ?? []}
+                  selectedNodeId={selectedNodeId}
+                  onSelectConcept={handleSelectDagNode}
+                  onOpenConceptPage={openConceptPage}
+                  onSwitchToFullDag={() => setViewMode("full")}
+                />
+              ) : (
+                <KnowledgeGraph
+                  concepts={visibleNodes}
+                  edges={visibleEdges}
+                  domains={graph.domains}
+                  activeDomain={activeDomain}
+                  onSelectDomain={setActiveDomain}
+                  mastery={profile?.mastery ?? {}}
+                  frontierIds={profile?.frontier_ids ?? []}
+                  selectedNodeId={selectedNodeId}
+                  onSelectNode={handleSelectDagNode}
+                  onUnselect={handleUnselect}
+                  onOpenConceptPage={openConceptPage}
+                  onSwitchToAreas={() => {
+                    setActiveDomain(null);
+                    handleUnselect();
+                    setViewMode("areas");
+                  }}
+                  learningPath={learningPath}
+                />
+              )}
             </div>
 
             {selectedNode && (
@@ -356,6 +432,24 @@ export default function App() {
           onClose={() => setShowResolver(false)}
           onGraphUpdated={handleGraphUpdated}
           onOpenArticle={(nodeId) => openConceptPage(nodeId)}
+        />
+      )}
+
+      {showAuth && (
+        <AuthModal
+          authConfig={authConfig}
+          profile={profile}
+          onLoginWithGoogle={loginWithGoogle}
+          onClose={() => setShowAuth(false)}
+          onSuccess={(res) => {
+            setShowAuth(false);
+            trackEvent("login", { method: "google", merged_count: res.merged_count });
+            setAuthNotice(
+              res.merged_count > 0
+                ? `Signed in as ${res.user.name}. Saved ${res.merged_count} guest concept(s) to your account.`
+                : `Signed in as ${res.user.name}. Your learning progress is now synced to your account.`
+            );
+          }}
         />
       )}
     </div>

@@ -99,6 +99,37 @@ class LearnerProfileOut(BaseModel):
     stats: dict
 
 
+class UserOut(BaseModel):
+    id: str
+    email: str
+    name: str
+    avatar_url: str | None = None
+    learner_share_token: str
+
+
+class AuthConfigOut(BaseModel):
+    google_enabled: bool
+    google_client_id: str | None = None
+    ga_measurement_id: str | None = None
+
+
+class AuthSessionOut(BaseModel):
+    authenticated: bool
+    user: UserOut | None = None
+    profile: LearnerProfileOut | None = None
+
+
+class GoogleLoginRequest(BaseModel):
+    credential: str = Field(..., min_length=10)
+    guest_share_token: str | None = None
+
+
+class AuthLoginResponse(BaseModel):
+    user: UserOut
+    profile: LearnerProfileOut
+    merged_count: int = 0
+
+
 class MasteryUpdateItem(BaseModel):
     concept_id: str
     status: MasteryStatus
@@ -239,3 +270,50 @@ class ResolveUnsatisfiedOut(BaseModel):
     reused_existing_ids: list[str]
     remaining_unsatisfied_count: int
     pedagogical_audit: dict
+
+
+class ClusterNodeOut(BaseModel):
+    id: str
+    parent_id: str | None = None
+    level: int
+    title: str
+    summary: str
+    mean_depth: float
+    min_difficulty: int
+    max_difficulty: int
+    node_count: int
+    member_ids: list[str]
+    hub_titles: list[str]
+    child_cluster_ids: list[str] = Field(default_factory=list)
+    is_llm_named: bool = False
+
+
+class ClusterEdgeOut(BaseModel):
+    id: str
+    source_id: str
+    target_id: str
+    edge_count: int
+    reverse_edge_count: int = 0
+
+
+class ClusterGraphPayloadOut(BaseModel):
+    level: int
+    clusters: list[ClusterNodeOut]
+    edges: list[ClusterEdgeOut]
+    total_concepts: int
+    llm_named_count: int
+
+
+class ClusterExpandOut(BaseModel):
+    cluster: ClusterNodeOut
+    child_clusters: list[ClusterNodeOut] = Field(default_factory=list)
+    child_cluster_edges: list[ClusterEdgeOut] = Field(default_factory=list)
+    nodes: list[ConceptNodeOut] = Field(default_factory=list)
+    edges: list[ConceptEdgeOut] = Field(default_factory=list)
+
+
+class ClusterRebuildRequest(BaseModel):
+    use_llm: bool = False
+    force_rename: bool = False
+    provider: str | None = None
+    api_key: str | None = None

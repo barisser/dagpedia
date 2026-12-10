@@ -1,0 +1,217 @@
+{
+  "2c8efb29700695c1970139e9": {
+    "title": "Logic, Algebra & Symbolic Computation",
+    "summary": "Foundational mathematical logic, type theory, exact polynomial root-finding, and core discrete structures for symbolic and numerical computation.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "b05b659165b47796e01e20b5": {
+    "title": "Finite Fields & Elementary Algebra",
+    "summary": "Core algebraic structures spanning functions, quadratic polynomials, cyclic groups, and modular arithmetic over finite fields.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "aec29d27fb7f2d1db70db8e9": {
+    "title": "Type Theory & Lambda Calculus",
+    "summary": "Foundations of constructive proof assistants linking lambda calculus, Curry–Howard correspondence, and dependent type theory.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "1e9715384bc63a8f3bca5081": {
+    "title": "Logic, Recursion & Computation Graphs",
+    "summary": "Mathematical induction, recursive programming, directed acyclic graphs, and limits underlying automatic differentiation.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "38e19a0c528260eb1b10dba2": {
+    "title": "Polynomial Roots & Exact Certification",
+    "summary": "Algebraic methods for polynomial factorization, resultant computation, sign certification, and exact real root isolation.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "3a71cefa5321542fab82728c": {
+    "title": "Calculus, Probability & Stochastic Modeling",
+    "summary": "Single-variable calculus, differential equations, Fourier analysis, probability theory, statistical regression, and stochastic differential equations.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "b9cddb336c361798bf19d2f9": {
+    "title": "Single-Variable Calculus & ODEs",
+    "summary": "Derivatives, definite integrals, series expansions, exponential functions, and ordinary differential equations.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "a65769afdb9e21905c78b16a": {
+    "title": "Spectral Analysis & Linear Systems",
+    "summary": "Complex exponentials, Fourier spectral transforms, and continuous or discretized linear state-space dynamical models.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "c13bd709294a98e2023b78b8": {
+    "title": "Probability, Information & Statistical Regression",
+    "summary": "Discrete probability, Bayesian inference, Shannon entropy, and regularized linear and logistic regression models.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "9e9ee77e5bc02166ee740620": {
+    "title": "Stochastic Calculus & Diffusion Processes",
+    "summary": "Gaussian distributions, chain-rule calculus, Brownian motion, Itô integration, and stochastic differential equations.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "4e09cc06f3a7bde1d1c9e0ca": {
+    "title": "Geometric Deep Learning & Proteins",
+    "summary": "Linear algebra foundations, neural architectures, diffusion and flow-matching generative models, and SE(3)-equivariant protein structure modeling.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "07df7a1379c972b62427aec1": {
+    "title": "Elementary Geometry & Linear Algebra",
+    "summary": "Vectors, norms, dot products, orthogonality, linear systems, matrices, and foundational Euclidean trigonometry.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "c2f19dabbeb6e307910a3e29": {
+    "title": "Equivariant Protein Structure Modeling",
+    "summary": "Rigid-frame protein backbone representations, co-evolutionary alignments, and SE(3)-equivariant attention architectures.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "5a004c02e08ab48bc074e35b": {
+    "title": "Neural Architectures & Representation Learning",
+    "summary": "Backpropagation, tokenization, variational autoencoders, graph message passing, and multi-head attention mechanisms.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "c196193fb036fa216769ba92": {
+    "title": "Diffusion & Flow-Based Molecular Generation",
+    "summary": "Score matching, denoising diffusion, and rectified flow models for sampling Boltzmann protein conformational ensembles.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "f2be7d1703ddfc43b779df40": {
+    "title": "Relativity, Field Theory & Cosmology",
+    "summary": "Classical mechanics, electromagnetism, general relativity, statistical physics, and observational probes of ΛCDM and dynamical dark energy.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "fbd3f7677d24445c7cdc0a78": {
+    "title": "Vector Calculus & Electromagnetism",
+    "summary": "Multivariable gradients, Stokes' theorem, and Maxwell's equations governing classical electromagnetic fields.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "eda5699b5f885a1802a7b332": {
+    "title": "Classical Mechanics & General Relativity",
+    "summary": "Lagrangian mechanics, special relativity, differential manifolds, and Einstein's general relativistic theory of gravitation.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "edb81af890ac0454cfb3753c": {
+    "title": "Early-Universe Cosmology & Thermal Physics",
+    "summary": "Statistical partition functions, FLRW spacetime dynamics, and cosmic microwave background recombination physics.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "10c8d93ae95b79a866e021db": {
+    "title": "Observational Cosmology & Dark Energy",
+    "summary": "Cosmological distance measures, baryon acoustic oscillations, Type Ia supernovae, and joint constraints on dark energy.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "a8b411a65c2720805e059ccd": {
+    "title": "Convex Optimization & PEP",
+    "summary": "Convex analysis, semidefinite programming, accelerated first-order algorithms, and performance estimation problem (PEP) certification.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "62cbe3f39398db478caa784f": {
+    "title": "Convex Analysis & Matrix Theory",
+    "summary": "Smooth convex functions, Hilbert spaces, cocoercivity, Hessians, eigenvalues, and singular value decompositions.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "797384fb8ed0ee251c5ccce5": {
+    "title": "Semidefinite Programming & SOS Certificates",
+    "summary": "Duality, positive semidefinite matrices, Cholesky factorizations, semidefinite programming, and sum-of-squares algebraic certificates.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "99294c7ec6b23e0ff3959316": {
+    "title": "First-Order Methods & Lyapunov Analysis",
+    "summary": "Gradient descent, momentum and adaptive optimizers, strong convexity, and Lyapunov potential convergence analyses.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "a8d628482716fb0aeef29d14": {
+    "title": "Performance Estimation & Optimal Methods",
+    "summary": "Convex interpolation conditions, the performance estimation problem, and worst-case optimal first-order methods.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "9eed5223c7333cf9c8799a19": {
+    "title": "Quantum Information, QEC & Topology",
+    "summary": "Quantum mechanics, topological condensed matter, stabilizer and LDPC quantum error correction, quantum algorithms, and zero-knowledge arithmetization.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "e62ec6aadc038666d3f029e3": {
+    "title": "Quantum Dynamics & Path Integrals",
+    "summary": "Unitary time evolution, the Schrödinger equation, quantum propagators, and Feynman path integral formulations.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "efb6274ee0720ca374c42538": {
+    "title": "Quantum LDPC Codes & Arithmetization",
+    "summary": "Tanner graphs, bivariate bicycle quantum LDPC codes, BP-OSD decoding, biplanar layouts, and zk-SNARK arithmetization.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "a174774721ffde040f68d957": {
+    "title": "Stabilizer Formalism & Surface Codes",
+    "summary": "Composite quantum entanglement, Pauli and Clifford groups, stabilizer codes, CSS constructions, and topological surface codes.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "d00d31de7388770a34ed7017": {
+    "title": "Topological Bands & Quantum Hall",
+    "summary": "Bloch bands, Berry curvature, moiré flat bands, and fractional quantum Hall and Chern insulator phases.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "6ee75cd25bc5abb9f9ea8ddd": {
+    "title": "Quantum Algorithms & Fault Tolerance",
+    "summary": "Quantum Fourier transforms, Shor's factoring algorithm, and magic state distillation for fault-tolerant quantum computation.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "31d0f301644d57863c84bd6f": {
+    "title": "Transformer & LLM Systems",
+    "summary": "Transformer architectures, GPU-aware kernels, distributed training, memory-bound inference optimization, state-space alternatives, and mechanistic interpretability.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "13263213a5affc53957005ed": {
+    "title": "Distributed Training & Scaling Laws",
+    "summary": "Compute-optimal scaling laws, mixture-of-experts architectures, model parallelism, and collective ring all-reduce communication.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "5cc3f26a7491b36b5e1c270c": {
+    "title": "Memory-Bound Inference & GPU Architecture",
+    "summary": "Roofline arithmetic intensity, GPU memory hierarchies, PagedAttention memory management, and speculative autoregressive decoding.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "e69e028f5a99e59b37cc1be1": {
+    "title": "Core Transformer Layer Components",
+    "summary": "Residual connections, RMSNorm stabilization, rotary positional embeddings, and key-value caching in transformer blocks.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "6bb1d5b2fe2d5f0e7912e082": {
+    "title": "IO-Aware Attention & Sequence Models",
+    "summary": "Shared-memory GPU tiling, FlashAttention kernels, selective state-space models, fast weights, and test-time training.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "f3929d91f98fe8b876402707": {
+    "title": "Transformer Circuits & Mechanistic Interpretability",
+    "summary": "Transformer architectures, superposition, induction heads, sparse autoencoders, and circuit attribution graphs for mechanistic interpretability.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "101e34e6e650177920ad69e4": {
+    "title": "Reinforcement Learning & LLM Alignment",
+    "summary": "Markov decision processes, variational inference, RLHF preference optimization, verifiable reasoning rewards, and test-time search.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "ce7cebf11c6497a37b64d28a": {
+    "title": "Reinforcement Learning & Decision Processes",
+    "summary": "Markov decision processes, Bellman optimality, policy gradients, proximal policy optimization, and Monte Carlo tree search.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "1c36644e697446b43e1e31ad": {
+    "title": "Variational Inference & Preference Modeling",
+    "summary": "Kullback-Leibler divergence, evidence lower bounds, variational posterior approximation, and Bradley-Terry preference modeling.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "d6d9b9af58e0d76ccd265552": {
+    "title": "Reasoning Distillation & Verifiable Rewards",
+    "summary": "Rejection sampling fine-tuning, verifiable reward RL, self-verification, and cross-scale reasoning distillation.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "2b87cce97b6ab4f28a852890": {
+    "title": "Post-Training Alignment & Test-Time Compute",
+    "summary": "RLHF, direct and group-relative policy optimization, process reward models, and Lean 4 autoformalization.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  },
+  "1ab3eeef54b3ca1be7246b3a": {
+    "title": "Composable Stepsize Schedules & Joins",
+    "summary": "Silver stepsize schedules, algebraic f-join and s-join composability, and dynamic programming for accelerated convex optimization.",
+    "provider_used": "gemini:gemini-4-hydrogen"
+  }
+}

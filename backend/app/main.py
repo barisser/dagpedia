@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
 from app.database import Base, SessionLocal, engine
-from app.routers import graph, ingestion, learners
+from app.routers import auth, graph, ingestion, learners
 from app.services.seed_data import seed_initial_graph
 
 settings = get_settings()
@@ -39,6 +39,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth.router)
 app.include_router(graph.router)
 app.include_router(learners.router)
 app.include_router(ingestion.router)
