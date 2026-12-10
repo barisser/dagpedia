@@ -261,7 +261,7 @@ def test_optimization_paper_nodes_strictly_obey_all_5_rules():
     # Verify full path from High School Math to paper's headline results
     with TestClient(app) as client:
         learner = client.post("/api/learners", json={"display_name": "PaperReader"}).json()
-        for target in ("certified-time-varying-heavy-ball-blocks", "quintic-heavy-ball-block-b2"):
+        for target in ("recursive-objective-witness-f-join", "quintic-heavy-ball-block-b2"):
             path = client.post(
                 f"/api/learners/{learner['share_token']}/path",
                 json={"target_ids": [target]},

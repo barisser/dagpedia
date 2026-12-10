@@ -1,8 +1,7 @@
 """
 Atomic single-concept nodes for Smooth & Strongly Convex Optimization,
-Performance Estimation Problems (PEP), Silver Stepsizes, and the paper:
-"Certified Constant-Factor Improvements over Silver Gradient Schedules
-Using Time-Varying Heavy-Ball" (Andrew Barisser, December 2026).
+Performance Estimation Problems (PEP), Silver Stepsizes, and
+time-varying Heavy-Ball acceleration.
 
 Strictly complies with all 5 rules in GRAPH_RULES.md:
 1. One atomic concept per node (wiki-page scope)
@@ -621,7 +620,7 @@ Dyadic [[silver-stepsize-schedule|Silver Stepsizes]] only cover power-of-two hor
 Combining two sub-schedules of rates $\\alpha, \\beta > 0$ across a bridge step gives combined rate $r(\\alpha, \\beta)$ solving $r^2 + (\\alpha + \\beta)r = \\alpha\\beta$. Liu et al. (2026) proved that **balanced splitting** ($a = \\lfloor(N-1)/2\\rfloor$) is optimal across the entire OBS-S family, whereas OBS-F uses asymmetric objective-specific splits to sharpen the final objective constant.
 
 ### Concrete Example & Intuition
-On $\\mathcal{F}_{0, 1}$, OBS-S maintains normalized Silver constant $C_{\\text{GSW}}(m) = \\eta(m)(m+1)^{p_S} \\approx 1.005$. Replacing plain GD leaf nodes with [[certified-time-varying-heavy-ball-blocks|Certified Heavy-Ball Base Blocks]] strictly beats both OBS-S and full-DP OBS-F at *every* integer horizon $N \\ge 2$!
+On $\\mathcal{F}_{0, 1}$, OBS-S maintains normalized Silver constant $C_{\\text{GSW}}(m) = \\eta(m)(m+1)^{p_S} \\approx 1.005$. Lifting these composition rules via [[asymmetric-hilbert-s-join|Asymmetric s-Join]] and [[recursive-objective-witness-f-join|Recursive Objective Witness F_D]] allows arbitrary multi-step momentum operators to be substituted at the leaves!
 
 ### Pitfalls, Assumptions & Edge Cases
 - Because OBS-S/OBS-F are plain GD ($\\beta_k \\equiv 0$), they remain bounded by the plain-GD lower bound $\\Omega(N^{-p_S})$.""",
@@ -668,10 +667,11 @@ At $q = 1/4, N = 6$, an unbalanced $(1, 3)$ split outperforms the symmetric $(2,
         "is_frontier": True,
         "keywords": ["lyapunov obstruction", "heavy-ball", "rank-1 potential", "o(1/n) barrier"],
         "resources": [
-            {"title": "Certified Constant-Factor Improvements over Silver Gradient Schedules Using Time-Varying Heavy-Ball (Barisser, 2026)", "url": "https://qedcore.com/papers/heavy-ball-acceleration/", "kind": "paper"},
+            {"title": "Performance Estimation Problems for First-Order Methods (Taylor, Hendrickx, Glineur, 2017)", "url": "https://arxiv.org/abs/1502.05666", "kind": "paper"},
+            {"title": "Lyapunov Analysis of First-Order Methods (Taylor, Van Scoy, Lessard, 2018)", "url": "https://arxiv.org/abs/1803.06000", "kind": "paper"},
         ],
         "learning_material": """### Motivation & Problem Statement
-Before resorting to multi-step non-monotone gluing for time-varying [[polyak-heavy-ball|Polyak Heavy-Ball]] on $\\mathcal{F}_{0,1}$, one naturally asks whether a standard one-step [[lyapunov-potential-analysis|Lyapunov Potential]] $V_{k+1} \\le V_k$ can certify a super-$O(1/N)$ rate. Proposition 2.1 of Barisser (2026) proves this is **algebraically impossible** for all rank-1 state-only quadratic potentials.
+Before resorting to multi-step non-monotone gluing for time-varying [[polyak-heavy-ball|Polyak Heavy-Ball]] on $\\mathcal{F}_{0,1}$, one naturally asks whether a standard one-step [[lyapunov-potential-analysis|Lyapunov Potential]] $V_{k+1} \\le V_k$ can certify a super-$O(1/N)$ rate. Algebraic analysis of the one-step PEP Gram matrix proves this is **impossible** for all rank-1 state-only quadratic potentials.
 
 ### Formal Definition & Core Mechanics
 In the $4 \\times 4$ one-step [[performance-estimation-problem|PEP]] Gram matrix $M^{(k)} \\succeq 0$ for $V_k = A_k(f(x_k) - f(x_\\star)) + \\frac{1}{2}\\|a_k(x_k - x_\\star) + b_k(x_k - x_{k-1})\\|^2$ ($a_k > 0, b_k \\ge 0, \\gamma_k > 0, \\beta_k \\ge 0$):
@@ -697,7 +697,7 @@ Even deceptive power-law schedules that *appear* to decay like $N^{-1.339}$ up t
         "is_frontier": True,
         "keywords": ["s-composability", "universal functional", "shift-covariant", "sharp objective conversion"],
         "resources": [
-            {"title": "Certified Constant-Factor Improvements over Silver Gradient Schedules (Barisser, 2026)", "url": "https://qedcore.com/papers/heavy-ball-acceleration/", "kind": "paper"},
+            {"title": "Composing Optimized Stepsize Schedules for Gradient Descent (Grimmer, Shu, Wang, 2025)", "url": "https://arxiv.org/abs/2410.16249", "kind": "paper"},
         ],
         "learning_material": """### Motivation & Problem Statement
 To compose arbitrary multi-step [[polyak-heavy-ball|Heavy-Ball]] blocks recursively without re-solving giant SDPs at every horizon $N$, we need a black-box operator invariant that holds simultaneously for **every** reference point $z \\in E$ (not just $x_\\star$).
@@ -726,7 +726,7 @@ Omitting the $\\eta I(T(x_0), x_\\star)$ term yields $\\frac{\\eta}{2(1-\\eta)}$
         "is_frontier": True,
         "keywords": ["s-join", "asymmetric join", "zero-remainder identity", "operator composition"],
         "resources": [
-            {"title": "Certified Constant-Factor Improvements over Silver Gradient Schedules (Barisser, 2026)", "url": "https://qedcore.com/papers/heavy-ball-acceleration/", "kind": "paper"},
+            {"title": "Composing Optimized Stepsize Schedules for Gradient Descent (Grimmer, Shu, Wang, 2025)", "url": "https://arxiv.org/abs/2410.16249", "kind": "paper"},
         ],
         "learning_material": """### Motivation & Problem Statement
 Symmetric doubling only reaches dyadic horizons $(m+1)2^k - 1$. Lifting Grimmer–Shu–Wang's [[optimized-basic-schedules|OBS-S]] asymmetric join to arbitrary black-box operators requires an exact Hilbert-space proof combining unequal rates $\\alpha, \\beta > 0$.
@@ -754,7 +754,7 @@ Using the rational substitution $\\beta = \\frac{r(\\alpha + r)}{\\alpha - r}$ e
         "is_frontier": True,
         "keywords": ["f-join", "golden ratio", "final iterate closing"],
         "resources": [
-            {"title": "Certified Constant-Factor Improvements over Silver Gradient Schedules (Barisser, 2026)", "url": "https://qedcore.com/papers/heavy-ball-acceleration/", "kind": "paper"},
+            {"title": "Acceleration by Stepsize Hedging II: Silver Stepsize Schedule (Altschuler & Parrilo, 2024)", "url": "https://arxiv.org/abs/2309.16530", "kind": "paper"},
         ],
         "learning_material": """### Motivation & Problem Statement
 When a schedule does not need to be composed further, replacing the last $s$-Join bridge step with an objective-specific **closing bridge step** $\\mu_f(\\eta)$ sharpens the final-iterate objective bound on odd horizons $2k+1$.
@@ -783,7 +783,7 @@ At $m = 0$ ($T_1 = T_2 = \\text{id}, \\eta = 1$), $\\mu_f(1) = \\frac{3}{2}$ rec
         "is_frontier": True,
         "keywords": ["objective witness", "f-join", "obs-f", "recursive dp"],
         "resources": [
-            {"title": "Certified Constant-Factor Improvements over Silver Gradient Schedules (Barisser, 2026)", "url": "https://qedcore.com/papers/heavy-ball-acceleration/", "kind": "paper"},
+            {"title": "Composing Optimized Stepsize Schedules for Gradient Descent (Grimmer, Shu, Wang, 2025)", "url": "https://arxiv.org/abs/2410.16249", "kind": "paper"},
         ],
         "learning_material": """### Motivation & Problem Statement
 Although the balanced tree $\\mathcal{T}_N$ built with [[asymmetric-hilbert-s-join|Asymmetric s-Join]] beats [[optimized-basic-schedules|OBS-S]] at every $N \\ge 2$, a sharp Huber counterexample shows $\\mathcal{T}_3$ loses to asymmetric OBS-F at $N = 3$ ($0.046551 > 0.042893$). The **recursive objective witness $F_D$** closes this gap at *every* $N \\ge 2$.
@@ -812,7 +812,8 @@ At $z = x_\\star$, $F_D \\ge 0$ directly implies $f(e) - f(x_\\star) \\le \\frac
         "is_frontier": True,
         "keywords": ["dyadic cholesky", "sdd", "rational sdp", "formal verification"],
         "resources": [
-            {"title": "Certified Constant-Factor Improvements over Silver Gradient Schedules (Barisser, 2026)", "url": "https://qedcore.com/papers/heavy-ball-acceleration/", "kind": "paper"},
+            {"title": "Wikipedia: Diagonally Dominant Matrix", "url": "https://en.wikipedia.org/wiki/Diagonally_dominant_matrix", "kind": "wiki"},
+            {"title": "Wikipedia: Cholesky Decomposition", "url": "https://en.wikipedia.org/wiki/Cholesky_decomposition", "kind": "wiki"},
         ],
         "learning_material": """### Motivation & Problem Statement
 When machine-checking a $16 \\times 16$ exact rational [[sum-of-squares-certificates|SOS Certificate]] inside the Lean 4 kernel, exact rational $LDL^T$ factorization of a Gram matrix with an 805-digit common denominator produces intermediate numerators exceeding **4,300 digits**—causing massive kernel blowup.
@@ -840,7 +841,7 @@ For the 16-step Heavy-Ball base block $B_{16}$, this reduces the certificate to 
         "is_frontier": True,
         "keywords": ["strongly convex s-join", "pole-free scaling", "v_t functional"],
         "resources": [
-            {"title": "Certified Constant-Factor Improvements over Silver Gradient Schedules (Barisser, 2026)", "url": "https://qedcore.com/papers/heavy-ball-acceleration/", "kind": "paper"},
+            {"title": "Accelerated Gradient Descent by Concatenation of Stepsize Schedules (Zhang & Jiang, 2024)", "url": "https://arxiv.org/abs/2410.12395", "kind": "paper"},
         ],
         "learning_material": """### Motivation & Problem Statement
 The strongly convex universal functional $U_{q, t}(x_s, x_e; z)$ (generalizing [[universal-s-composability|Universal s-Composability]] to $\\mathcal{F}_{q, 1}$) has a $1/(t - q)$ pole at the identity endpoint $t = q$, preventing clean recursive gluing with identity children ($T_1 = \\text{id}$) needed for [[zhang-jiang-concatenation-dp|Zhang–Jiang's arbitrary-horizon DP]].
@@ -868,7 +869,7 @@ With $V_t$ regular at $t = q$, setting $T_1 = \\text{id}$ and $T_2 = B_2(q)$ imm
         "is_frontier": True,
         "keywords": ["two-step closing", "over-momentum", "item matching", "c2 closing"],
         "resources": [
-            {"title": "Certified Constant-Factor Improvements over Silver Gradient Schedules (Barisser, 2026)", "url": "https://qedcore.com/papers/heavy-ball-acceleration/", "kind": "paper"},
+            {"title": "An Optimal Gradient Method for Smooth Strongly Convex Minimization (Taylor & Drori, 2023)", "url": "https://arxiv.org/abs/2101.09741", "kind": "paper"},
         ],
         "learning_material": """### Motivation & Problem Statement
 Closing an open strongly convex operator $T$ of rate $t \\in (q, 1)$ with a single gradient step yields contraction $\\left(\\frac{1-t}{1+t}\\right)^2$. Appending **two Heavy-Ball steps** via $C_2(q, t)$ strictly tightens terminal distance contraction and unifies strongly convex closing with 2-step [[information-theoretic-exact-method|ITEM]].
@@ -896,7 +897,7 @@ $$\\|x_3 - x_\\star\\|^2 \\le \\left(\\frac{(1 - t)(s - t - 1)}{D}\\right)^2 \\|
         "is_frontier": True,
         "keywords": ["quintic block", "b2(q)", "all-kappa dominance", "heavy-ball"],
         "resources": [
-            {"title": "Certified Constant-Factor Improvements over Silver Gradient Schedules (Barisser, 2026)", "url": "https://qedcore.com/papers/heavy-ball-acceleration/", "kind": "paper"},
+            {"title": "Accelerated Gradient Descent by Concatenation of Stepsize Schedules (Zhang & Jiang, 2024)", "url": "https://arxiv.org/abs/2410.12395", "kind": "paper"},
         ],
         "learning_material": """### Motivation & Problem Statement
 Numeric SDP certificates only prove dominance at finitely many tested condition numbers $\\kappa$. To prove strict worst-case distance dominance over [[zhang-jiang-concatenation-dp|Zhang–Jiang's optimal GD DP]] for **every** $\\kappa > 1$ and **every** budget $N \\ge 2$, we need an algebraically specified parametric block $B_2(q)$ for all $q \\in (0, 1)$.
@@ -913,33 +914,6 @@ Even at $\\kappa = 10^6$, $B_2(q)$ alone improves the restarted effective log-ra
 ### Pitfalls, Assumptions & Edge Cases
 - Checking $t^*(q) > b$ alone is not enough to beat unbalanced 3-step GD splits like $c = a \\oplus a$; the extra resultant inequality $P_{B_2}(q, d) < 0$ is what closes the full-DP induction.""",
         "diagnostic_question": "Why is proving P_{B2}(q, d) < 0 (in addition to P_{B2}(q, b) < 0) necessary to prove strict dominance over Zhang and Jiang's full unbalanced GD dynamic program?",
-    },
-    {
-        "id": "certified-time-varying-heavy-ball-blocks",
-        "title": "Certified Time-Varying Heavy-Ball Base Blocks (B₂–B₁₆)",
-        "domain": "Frontier Research",
-        "subdomain": "Convex Optimization",
-        "summary": "Lean 4 machine-checked rational Heavy-Ball blocks (m = 2, 4, 8, 12, 16) with tent-shaped momentum waves cutting the normalized Silver constant by 25.41%.",
-        "difficulty": 5,
-        "estimated_hours": 4.5,
-        "is_frontier": True,
-        "keywords": ["heavy-ball blocks", "tent wave", "lean 4 certification", "silver improvement"],
-        "resources": [
-            {"title": "Certified Constant-Factor Improvements over Silver Gradient Schedules (Barisser, 2026)", "url": "https://qedcore.com/papers/heavy-ball-acceleration/", "kind": "paper"},
-        ],
-        "learning_material": """### Motivation & Problem Statement
-Combining [[asymmetric-hilbert-s-join|Asymmetric s-Join]], [[recursive-objective-witness-f-join|Recursive Objective Witness F_D]], [[shifted-dyadic-cholesky-sdd|Shifted Dyadic-Cholesky / SDD Certification]], and [[lean4-autoformalization|Lean 4 Formal Verification]], Barisser (2026) constructs six exact rational $\\mu = 0$ certificates ($N = 2$ full PEP and base blocks $B_2, B_4, B_8, B_{12}, B_{16}$) verified natively in the Lean 4 kernel with zero `sorry` and zero `native_decide`.
-
-### Formal Definition & Core Mechanics
-Each base block $B_m$ ($0 < \\gamma_k$, $0 \\le \\beta_k < 1$) exhibits a smooth **tent-shaped momentum wave** (in $B_{16}$, $\\beta_k$ ramps from $0$ to $\\beta_9 \\approx 0.583$ and tapers to $\\beta_{15} \\approx 0.056$ before the bridge reset $\\beta = 0$) paired with sustained long stepsizes $\\gamma_k \\in [1.50, 2.21]$. $B_{16}$ certifies:
-$$\\eta_{B_{16}} < \\frac{509}{25000} = 0.02036, \\qquad C_{\\text{HB}}(16) = \\eta_{B_{16}} \\cdot 17^{p_S} \\approx 0.74586 < 1 = C_{\\text{Silver}}$$
-
-### Concrete Example & Intuition
-This yields a **$25.41\\%$ reduction** in the normalized Silver coefficient along $17 \\cdot 2^k - 1$ ($\\approx 20.6\\%$ fewer idealized continuous evaluations), and strict final-objective dominance over both OBS-S and full-DP OBS-F at **every** integer horizon $N \\ge 2$.
-
-### Pitfalls, Assumptions & Edge Cases
-- Because bridge steps reset momentum ($\\beta = 0$), any finite library $\\{B_0, \\dots, B_M\\}$ retains the Silver exponent $p_S \\approx 1.27155$. Whether growing coherent tent-wave blocks ($m \\to \\infty$) achieve an exponent strictly larger than $p_S$ remains an open problem!""",
-        "diagnostic_question": "Why do finite-block recursive trees preserve the Silver exponent p_S while strictly improving the constant factor at every horizon N >= 2?",
     },
 ]
 
@@ -1012,7 +986,4 @@ OPTIMIZATION_PAPER_EDGES: list[tuple[str, str, str, str]] = [
     ("pole-free-strongly-convex-s-join", "quintic-heavy-ball-block-b2", "required", "Propagates B_2(q) strict dominance to every N >= 2 via pole-free s-Join"),
     ("polyak-heavy-ball", "quintic-heavy-ball-block-b2", "required", "B_2(q) is a 2-step symmetric deterministic Heavy-Ball operator"),
     ("exact-polynomial-root-certification", "quintic-heavy-ball-block-b2", "required", "Isolates the unique quintic root t*(q) via Descartes' rule and Sylvester resultant"),
-    ("recursive-objective-witness-f-join", "certified-time-varying-heavy-ball-blocks", "required", "Recursive F_D DP and balanced trees over B_2..B_16 strictly beat OBS-S and OBS-F for all N >= 2"),
-    ("shifted-dyadic-cholesky-sdd", "certified-time-varying-heavy-ball-blocks", "required", "Certifies the rational 16x16 B_16 Gram matrix in 152 squares without blowup"),
-    ("lean4-autoformalization", "certified-time-varying-heavy-ball-blocks", "required", "All 6 rational mu = 0 certificates and gluing theorems are proved in Lean 4"),
 ]
