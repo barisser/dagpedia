@@ -2,8 +2,16 @@ import networkx as nx
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services.dag_rules import audit_pedagogical_rules, check_atomic_title
+from app.services.dag_rules import (
+    audit_pedagogical_rules,
+    check_atomic_title,
+    check_learning_material_depth,
+)
 from app.services.seed_data import SEED_EDGES, SEED_NODES
+from app.services.seed_nodes_optimization import (
+    OPTIMIZATION_PAPER_EDGES,
+    OPTIMIZATION_PAPER_NODES,
+)
 
 
 def test_seed_dag_is_strictly_acyclic_and_complete():
@@ -230,3 +238,34 @@ def test_dag_quality_rules_and_manuscript_ingestion():
         rdata = resolved.json()
         assert len(rdata["newly_satisfied_ids"]) >= 2
         assert rdata["remaining_unsatisfied_count"] < len(unsat_before)
+
+
+def test_optimization_paper_nodes_strictly_obey_all_5_rules():
+    diff_by_id = {n["id"]: n["difficulty"] for n in SEED_NODES}
+
+    # Rule 1 & Rule 5: Atomic single-topic titles and substantive learning material
+    for n in OPTIMIZATION_PAPER_NODES:
+        assert check_atomic_title(n["title"]) is None, f"Overloaded title: {n['title']}"
+        assert check_learning_material_depth(n["learning_material"], min_words=80) is None, (
+            f"Thin learning material on {n['id']}"
+        )
+
+    # Rule 3: Every single new edge must be a feasible 1-step leap (gap <= 1)
+    for src, tgt, _, rationale in OPTIMIZATION_PAPER_EDGES:
+        assert src in diff_by_id, f"Missing source {src}"
+        assert tgt in diff_by_id, f"Missing target {tgt}"
+        gap = diff_by_id[tgt] - diff_by_id[src]
+        assert gap <= 1, f"Implausible jump {src} (Lv.{diff_by_id[src]}) -> {tgt} (Lv.{diff_by_id[tgt]})"
+        assert rationale
+
+    # Verify full path from High School Math to paper's headline results
+    with TestClient(app) as client:
+        learner = client.post("/api/learners", json={"display_name": "PaperReader"}).json()
+        for target in ("certified-time-varying-heavy-ball-blocks", "quintic-heavy-ball-block-b2"):
+            path = client.post(
+                f"/api/learners/{learner['share_token']}/path",
+                json={"target_ids": [target]},
+            ).json()
+            assert path["remaining_nodes"] >= 15
+            assert path["steps"][0]["node"]["domain"] == "High School Math"
+            assert path["steps"][-1]["node"]["id"] == target
