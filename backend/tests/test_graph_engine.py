@@ -269,3 +269,59 @@ def test_optimization_paper_nodes_strictly_obey_all_5_rules():
             assert path["remaining_nodes"] >= 15
             assert path["steps"][0]["node"]["domain"] == "High School Math"
             assert path["steps"][-1]["node"]["id"] == target
+
+
+def test_arxiv_frontier_5_domains_obey_all_5_rules():
+    """Verify all 28 concepts across 5 landmark arXiv papers obey all 5 DAGpedia rules."""
+    import networkx as nx
+    from app.services.seed_data import SEED_EDGES, SEED_NODES
+    from app.services.seed_nodes_arxiv_frontier import (
+        ARXIV_FRONTIER_EDGES,
+        ARXIV_FRONTIER_NODES,
+    )
+
+    diff_by_id = {n["id"]: n["difficulty"] for n in SEED_NODES}
+    G = nx.DiGraph()
+    for n in SEED_NODES:
+        G.add_node(n["id"])
+    for s, t, _, _ in SEED_EDGES:
+        G.add_edge(s, t)
+    assert nx.is_directed_acyclic_graph(G)
+
+    # Rule 1 & Rule 5: Atomic concepts with rich 4-section material & real references
+    for n in ARXIV_FRONTIER_NODES:
+        assert check_atomic_title(n["title"]) is None, f"Overloaded title: {n['title']}"
+        assert check_learning_material_depth(n["learning_material"], min_words=80) is None, (
+            f"Thin material on {n['id']}"
+        )
+        assert len(n["resources"]) >= 2, f"Expected >=2 citations/resources on {n['id']}"
+
+    # Rule 2 & Rule 3: Strictly 1-step leaps (gap <= 1) and ZERO redundant shortcuts
+    for src, tgt, _, rationale in ARXIV_FRONTIER_EDGES:
+        assert src in diff_by_id, f"Missing source {src}"
+        assert tgt in diff_by_id, f"Missing target {tgt}"
+        gap = diff_by_id[tgt] - diff_by_id[src]
+        assert gap <= 1, f"Implausible jump {src} (Lv.{diff_by_id[src]}) -> {tgt} (Lv.{diff_by_id[tgt]})"
+        assert rationale
+        G.remove_edge(src, tgt)
+        assert not nx.has_path(G, src, tgt), f"Redundant transitive edge {src} -> {tgt}"
+        G.add_edge(src, tgt)
+
+    # Rule 4: Full paths from High School Math to all 5 domain frontier targets
+    with TestClient(app) as client:
+        learner = client.post("/api/learners", json={"display_name": "ArxivExplorer"}).json()
+        for target in (
+            "reasoning-distillation",
+            "bivariate-bicycle-codes",
+            "protein-ensemble-flow-matching",
+            "fractional-chern-insulator",
+            "dynamical-dark-energy-bao-constraints",
+        ):
+            path = client.post(
+                f"/api/learners/{learner['share_token']}/path",
+                json={"target_ids": [target]},
+            ).json()
+            assert path["remaining_nodes"] >= 10
+            assert path["steps"][0]["node"]["domain"] == "High School Math"
+            assert path["steps"][-1]["node"]["id"] == target
+

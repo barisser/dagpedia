@@ -7,13 +7,19 @@ from sqlalchemy.orm import Session
 
 from app.models import ConceptEdge, ConceptNode
 from app.services.seed_nodes_advanced import ADVANCED_NODES
+from app.services.seed_nodes_arxiv_frontier import (
+    ARXIV_FRONTIER_EDGES,
+    ARXIV_FRONTIER_NODES,
+)
 from app.services.seed_nodes_foundations import FOUNDATION_NODES
 from app.services.seed_nodes_optimization import (
     OPTIMIZATION_PAPER_EDGES,
     OPTIMIZATION_PAPER_NODES,
 )
 
-SEED_NODES: list[dict] = FOUNDATION_NODES + ADVANCED_NODES + OPTIMIZATION_PAPER_NODES
+SEED_NODES: list[dict] = (
+    FOUNDATION_NODES + ADVANCED_NODES + OPTIMIZATION_PAPER_NODES + ARXIV_FRONTIER_NODES
+)
 
 # Prerequisite edges: (source_id, target_id, strength, rationale)
 SEED_EDGES: list[tuple[str, str, str, str]] = [
@@ -208,7 +214,7 @@ SEED_EDGES: list[tuple[str, str, str, str]] = [
     ("dags-graph-algorithms", "zk-snarks", "recommended", "Arithmetic circuits and Merkle trees structure ZK proofs"),
     ("propositional-logic-proofs", "lean4-autoformalization", "required", "Dependent type theory formalizes mathematical logic"),
     ("process-reward-models", "lean4-autoformalization", "recommended", "Reasoning search pairs with Lean 4 for automated theorem proving"),
-] + OPTIMIZATION_PAPER_EDGES
+] + OPTIMIZATION_PAPER_EDGES + ARXIV_FRONTIER_EDGES
 
 
 def seed_initial_graph(db: Session) -> None:
