@@ -1,0 +1,232 @@
+import networkx as nx
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.services.dag_rules import audit_pedagogical_rules, check_atomic_title
+from app.services.seed_data import SEED_EDGES, SEED_NODES
+
+
+def test_seed_dag_is_strictly_acyclic_and_complete():
+    g = nx.DiGraph()
+    node_ids = {n["id"] for n in SEED_NODES}
+    assert len(node_ids) == len(SEED_NODES) >= 75
+
+    for n in SEED_NODES:
+        g.add_node(n["id"])
+        assert n["summary"], f"{n['id']} missing summary"
+        assert n["learning_material"], f"{n['id']} missing learning_material"
+        assert len(n["resources"]) >= 1, f"{n['id']} missing resources"
+
+    for src, tgt, _, _ in SEED_EDGES:
+        assert src in node_ids, f"Missing source node {src}"
+        assert tgt in node_ids, f"Missing target node {tgt}"
+        g.add_edge(src, tgt)
+
+    assert nx.is_directed_acyclic_graph(g), "Seed graph contains a cycle!"
+
+
+def test_health_and_seeded_graph():
+    with TestClient(app) as client:
+        r = client.get("/api/health")
+        assert r.status_code == 200
+        assert r.json()["status"] == "ok"
+
+        g = client.get("/api/graph")
+        assert g.status_code == 200
+        payload = g.json()
+        assert payload["stats"]["total_nodes"] >= 75
+        assert payload["stats"]["total_edges"] >= 140
+        assert "High School Math" in payload["domains"]
+        assert "Frontier Research" in payload["domains"]
+
+        detail = client.get("/api/nodes/flash-attention-3")
+        assert detail.status_code == 200
+        d = detail.json()
+        assert len(d["learning_material"]) > 50
+        assert len(d["prerequisites_detail"]) >= 1
+        assert d["prerequisites_detail"][0]["rationale"]
+
+
+def test_search_and_learning_path_frontier_pruning():
+    with TestClient(app) as client:
+        res = client.get("/api/nodes/search", params={"q": "flashattention-3"})
+        assert res.status_code == 200
+        items = res.json()
+        assert len(items) >= 1
+        assert items[0]["node"]["id"] == "flash-attention-3"
+
+        learner = client.post("/api/learners", json={"display_name": "Alice"}).json()
+        token = learner["share_token"]
+
+        p1 = client.post(
+            f"/api/learners/{token}/path",
+            json={"target_ids": ["flash-attention-3"]},
+        ).json()
+        initial_remaining = p1["remaining_nodes"]
+        assert initial_remaining >= 12
+        assert p1["steps"][0]["node"]["domain"] == "High School Math"
+        assert p1["steps"][-1]["node"]["id"] == "flash-attention-3"
+
+        updated = client.put(
+            f"/api/learners/{token}/mastery",
+            json={
+                "updates": [
+                    {
+                        "concept_id": "flash-attention",
+                        "status": "known",
+                        "cascade_prerequisites": True,
+                    }
+                ]
+            },
+        ).json()
+        assert updated["mastery"]["flash-attention"] == "known"
+        assert updated["mastery"]["scaled-dot-product-attention"] == "known"
+
+        p2 = client.post(
+            f"/api/learners/{token}/path",
+            json={"target_ids": ["flash-attention-3"]},
+        ).json()
+        assert p2["remaining_nodes"] == 1
+        assert p2["steps"][0]["node"]["id"] == "flash-attention-3"
+
+
+def test_cycle_rejection_and_bulk_ingestion():
+    with TestClient(app) as client:
+        bad = client.post(
+            "/api/edges",
+            json={
+                "source_id": "flash-attention-3",
+                "target_id": "fractions-ratios",
+            },
+        )
+        assert bad.status_code == 400
+
+        job = client.post(
+            "/api/ingestion/jobs",
+            json={
+                "mode": "topic",
+                "title": "Causal Inference",
+                "input_payload": "Do-Calculus",
+                "domain_hint": "Mathematics",
+                "auto_commit": False,
+                "provider": "heuristic",
+            },
+        )
+        assert job.status_code == 202
+        job_id = job.json()["id"]
+
+        fetched = client.get(f"/api/ingestion/jobs/{job_id}").json()
+        assert fetched["status"] == "preview_ready"
+        assert fetched["validation_report"]["dag_valid"] is True
+        assert fetched["validation_report"]["new_nodes_count"] >= 3
+
+        committed = client.post(f"/api/ingestion/jobs/{job_id}/commit").json()
+        assert committed["status"] == "committed"
+
+
+def test_adaptive_diagnostic():
+    with TestClient(app) as client:
+        learner = client.post("/api/learners", json={"display_name": "Bob"}).json()
+        token = learner["share_token"]
+
+        diag = client.post(
+            f"/api/learners/{token}/diagnostic",
+            json={"target_id": "kv-caching", "count": 2},
+        )
+        assert diag.status_code == 200
+        prompts = diag.json()
+        assert len(prompts) >= 1
+        assert prompts[0]["information_gain"] > 0
+
+
+def test_keyword_backtrack_to_anchors_and_path():
+    with TestClient(app) as client:
+        res = client.post(
+            "/api/ingestion/backtrack",
+            json={
+                "keyword": "Kalman Filter",
+                "max_new_nodes": 6,
+                "auto_commit": True,
+                "provider": "heuristic",
+            },
+        )
+        assert res.status_code == 200
+        data = res.json()
+        assert data["status"] == "committed"
+        assert data["target_node_id"] == "kalman-filter"
+        assert len(data["added_nodes"]) >= 2
+        assert len(data["connected_anchor_ids"]) >= 1
+        assert "bayes-theorem" in data["connected_anchor_ids"]
+
+        # Verify we can immediately trace a full path from HS math to Kalman Filter
+        learner = client.post("/api/learners", json={"display_name": "Carol"}).json()
+        path = client.post(
+            f"/api/learners/{learner['share_token']}/path",
+            json={"target_ids": ["kalman-filter"]},
+        ).json()
+        assert path["remaining_nodes"] >= 8
+        assert path["steps"][0]["node"]["domain"] == "High School Math"
+        assert path["steps"][-1]["node"]["id"] == "kalman-filter"
+
+
+def test_dag_quality_rules_and_manuscript_ingestion():
+    # Rule 1: overloaded title detection
+    assert check_atomic_title("FlashAttention") is None
+    assert check_atomic_title("Linear Algebra, Probability, Optimization, and Deep Learning") is not None
+
+    # Rule 3: implausible jump detection
+    audit = audit_pedagogical_rules(
+        existing_nodes={"matrices": type("N", (), {"difficulty": 2, "title": "Matrices"})()},
+        new_nodes=[{"id": "frontier-x", "title": "Frontier X", "difficulty": 5}],
+        new_edges=[{"source_id": "matrices", "target_id": "frontier-x"}],
+        max_difficulty_jump=1,
+    )
+    assert audit["rules_passed"] is False
+    assert len(audit["implausible_jumps"]) == 1
+    assert audit["implausible_jumps"][0]["difficulty_gap"] == 3
+
+    # Full manuscript ingestion endpoint (recursive 1-step backtracking)
+    sample_paper = """
+    Multi-Head Latent Attention (MLA)
+
+    Abstract
+    Standard Multi-Head Attention and KV Cache are bottlenecked by HBM bandwidth.
+    We introduce Multi-Head Latent Attention (MLA) with Decoupled RoPE.
+
+    1. Low-Rank KV Compression
+    Projects hidden states into a compressed latent vector before caching.
+
+    2. Matrix Absorption in Inference
+    Absorbs up-projection matrices directly into query and output projections.
+    """
+    with TestClient(app) as client:
+        res = client.post(
+            "/api/ingestion/manuscript",
+            data={
+                "title": "Multi-Head Latent Attention (MLA)",
+                "text_content": sample_paper,
+                "max_total_nodes": "10",
+                "auto_commit": "true",
+                "provider": "heuristic",
+            },
+        )
+        assert res.status_code == 200
+        body = res.json()
+        assert body["status"] == "committed"
+        assert body["pedagogical_audit"]["rules_passed"] is True
+        assert body["pedagogical_audit"]["max_difficulty_jump_observed"] <= 1
+        assert len(body["extracted_nodes"]) >= 2
+
+        # Phase 1 marks newly extracted manuscript concepts as `unsatisfied`
+        unsat_before = client.get("/api/ingestion/unsatisfied").json()
+        assert len(unsat_before) >= 2
+
+        # Phase 2: Dependency Cleanup Job resolves a batch of unsatisfied nodes without duplicates
+        resolved = client.post(
+            "/api/ingestion/resolve-unsatisfied",
+            json={"batch_size": 5, "provider": "heuristic"},
+        )
+        assert resolved.status_code == 200
+        rdata = resolved.json()
+        assert len(rdata["newly_satisfied_ids"]) >= 2
+        assert rdata["remaining_unsatisfied_count"] < len(unsat_before)

@@ -1,0 +1,139 @@
+from datetime import datetime, timezone
+import uuid
+
+from sqlalchemy import (
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    JSON,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database import Base
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class ConceptNode(Base):
+    __tablename__ = "concept_nodes"
+
+    id: Mapped[str] = mapped_column(String(120), primary_key=True)  # slug id, e.g. "linear-algebra"
+    title: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
+    domain: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    subdomain: Mapped[str] = mapped_column(String(120), nullable=False, default="General")
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    difficulty: Mapped[int] = mapped_column(Integer, nullable=False, default=1)  # 1 (Foundational) .. 5 (Frontier)
+    estimated_hours: Mapped[float] = mapped_column(Float, nullable=False, default=2.0)
+    is_frontier: Mapped[bool] = mapped_column(default=False)
+    # "satisfied" | "unsatisfied" (dependencies not yet resolved in DAG)
+    satisfaction_status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="satisfied", index=True
+    )
+    keywords: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    resources: Mapped[list[dict]] = mapped_column(JSON, nullable=False, default=list)
+    learning_material: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    diagnostic_question: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    outgoing_edges: Mapped[list["ConceptEdge"]] = relationship(
+        "ConceptEdge",
+        foreign_keys="ConceptEdge.source_id",
+        back_populates="source",
+        cascade="all, delete-orphan",
+    )
+    incoming_edges: Mapped[list["ConceptEdge"]] = relationship(
+        "ConceptEdge",
+        foreign_keys="ConceptEdge.target_id",
+        back_populates="target",
+        cascade="all, delete-orphan",
+    )
+
+
+class ConceptEdge(Base):
+    """Directed edge: source_id is a prerequisite for target_id (source -> target)."""
+
+    __tablename__ = "concept_edges"
+    __table_args__ = (UniqueConstraint("source_id", "target_id", name="uq_edge_source_target"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    source_id: Mapped[str] = mapped_column(
+        String(120), ForeignKey("concept_nodes.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    target_id: Mapped[str] = mapped_column(
+        String(120), ForeignKey("concept_nodes.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    strength: Mapped[str] = mapped_column(String(20), nullable=False, default="required")  # required | recommended
+    rationale: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    source: Mapped[ConceptNode] = relationship(
+        "ConceptNode", foreign_keys=[source_id], back_populates="outgoing_edges"
+    )
+    target: Mapped[ConceptNode] = relationship(
+        "ConceptNode", foreign_keys=[target_id], back_populates="incoming_edges"
+    )
+
+
+class LearnerProfile(Base):
+    """Anonymous/shareable learner profile (ready to link to user auth later)."""
+
+    __tablename__ = "learner_profiles"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    share_token: Mapped[str] = mapped_column(
+        String(24), unique=True, nullable=False, index=True, default=lambda: uuid.uuid4().hex[:12]
+    )
+    display_name: Mapped[str] = mapped_column(String(120), nullable=False, default="Explorer")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    mastery_records: Mapped[list["LearnerMastery"]] = relationship(
+        "LearnerMastery", back_populates="learner", cascade="all, delete-orphan"
+    )
+
+
+class LearnerMastery(Base):
+    __tablename__ = "learner_mastery"
+    __table_args__ = (UniqueConstraint("learner_id", "concept_id", name="uq_learner_concept"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    learner_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("learner_profiles.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    concept_id: Mapped[str] = mapped_column(
+        String(120), ForeignKey("concept_nodes.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # "known" | "familiar" | "unknown"
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="unknown")
+    source: Mapped[str] = mapped_column(String(20), nullable=False, default="self")  # self | inferred | diagnostic
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    learner: Mapped[LearnerProfile] = relationship("LearnerProfile", back_populates="mastery_records")
+
+
+class IngestionJob(Base):
+    """Tracks bulk AI ingestion jobs in the server-side queue."""
+
+    __tablename__ = "ingestion_jobs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    mode: Mapped[str] = mapped_column(String(32), nullable=False)  # topic | text | json
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    input_payload: Mapped[str] = mapped_column(Text, nullable=False)
+    provider_used: Mapped[str] = mapped_column(String(40), nullable=False, default="auto")
+    status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="queued"
+    )  # queued | processing | preview_ready | committed | failed
+    auto_commit: Mapped[bool] = mapped_column(default=False)
+    extracted_nodes: Mapped[list[dict]] = mapped_column(JSON, nullable=False, default=list)
+    extracted_edges: Mapped[list[dict]] = mapped_column(JSON, nullable=False, default=list)
+    validation_report: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
