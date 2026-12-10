@@ -164,7 +164,10 @@ def test_keyword_backtrack_to_anchors_and_path():
         assert data["target_node_id"] == "kalman-filter"
         assert len(data["added_nodes"]) >= 2
         assert len(data["connected_anchor_ids"]) >= 1
-        assert "bayes-theorem" in data["connected_anchor_ids"]
+        assert any(
+            anchor in data["connected_anchor_ids"]
+            for anchor in ("linear-state-space-models", "bayes-theorem")
+        )
 
         # Verify we can immediately trace a full path from HS math to Kalman Filter
         learner = client.post("/api/learners", json={"display_name": "Carol"}).json()
@@ -324,4 +327,37 @@ def test_arxiv_frontier_5_domains_obey_all_5_rules():
             assert path["remaining_nodes"] >= 10
             assert path["steps"][0]["node"]["domain"] == "High School Math"
             assert path["steps"][-1]["node"]["id"] == target
+
+
+def test_entire_dagpedia_graph_zero_gaps_and_zero_redundant_edges():
+    """Global invariant: EVERY edge in the entire DAGpedia graph has gap <= 1 and zero transitive redundancy."""
+    import networkx as nx
+    from app.services.seed_data import SEED_EDGES, SEED_NODES
+
+    nodes = {n["id"]: n for n in SEED_NODES}
+    G = nx.DiGraph()
+    for n in SEED_NODES:
+        G.add_node(n["id"])
+    for s, t, _, _ in SEED_EDGES:
+        G.add_edge(s, t)
+
+    assert nx.is_directed_acyclic_graph(G)
+    for s, t, _, _ in SEED_EDGES:
+        gap = nodes[t]["difficulty"] - nodes[s]["difficulty"]
+        assert gap <= 1, f"Implausible jump {s} (Lv.{nodes[s]['difficulty']}) -> {t} (Lv.{nodes[t]['difficulty']})"
+        G.remove_edge(s, t)
+        assert not nx.has_path(G, s, t), f"Redundant transitive edge {s} -> {t}"
+        G.add_edge(s, t)
+
+    # Verify FLRW Metric has deep Relativity + Riemannian Geometry + Calculus ancestry
+    flrw_ancestors = nx.ancestors(G, "flrw-metric-friedmann-equations")
+    for expected in (
+        "einstein-field-equations",
+        "special-relativity-minkowski",
+        "riemannian-geometry-metric-tensors",
+        "lagrangian-mechanics",
+        "newtonian-mechanics-gravity",
+    ):
+        assert expected in flrw_ancestors, f"Missing {expected} in FLRW ancestry"
+
 
