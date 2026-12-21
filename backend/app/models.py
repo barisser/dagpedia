@@ -198,3 +198,44 @@ class ConceptCluster(Base):
     member_signature: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
     is_llm_named: Mapped[bool] = mapped_column(default=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class PipelineSource(Base):
+    """Watched external feed (e.g. arXiv category or search query) for ongoing topic discovery."""
+
+    __tablename__ = "pipeline_sources"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    source_type: Mapped[str] = mapped_column(String(32), nullable=False, default="arxiv_category")
+    query: Mapped[str] = mapped_column(String(240), nullable=False)  # e.g. "cat:cs.LG" or "all:quantum error correction"
+    domain_hint: Mapped[str] = mapped_column(String(80), nullable=False, default="Frontier Research")
+    enabled: Mapped[bool] = mapped_column(default=True, index=True)
+    max_papers_per_run: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
+    seen_external_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    total_papers_imported: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    total_concepts_added: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_polled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class PipelineRun(Base):
+    """Audit trail of ongoing knowledge-graph update runs (manual, scheduled, or Cloud Scheduler webhook)."""
+
+    __tablename__ = "pipeline_runs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    task_type: Mapped[str] = mapped_column(
+        String(40), nullable=False, index=True
+    )  # arxiv_sync | discover_connections | resolve_dependencies | enrich_articles | rebuild_clusters | full_cycle
+    trigger: Mapped[str] = mapped_column(String(24), nullable=False, default="manual")  # manual | scheduled | webhook
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="running")  # running | completed | failed
+    provider_used: Mapped[str] = mapped_column(String(60), nullable=False, default="heuristic")
+    nodes_added: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    edges_added: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    nodes_enriched: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    details: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

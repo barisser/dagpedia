@@ -13,6 +13,18 @@ from app.services.seed_nodes_arxiv_frontier import (
 )
 from app.services.seed_nodes_bridges import BRIDGE_EDGES, BRIDGE_NODES
 from app.services.seed_nodes_foundations import FOUNDATION_NODES
+from app.services.seed_nodes_landmark_papers import (
+    LANDMARK_PAPER_EDGES,
+    LANDMARK_PAPER_NODES,
+)
+from app.services.seed_nodes_landmark_mined import (
+    MINED_LANDMARK_EDGES,
+    MINED_LANDMARK_NODES,
+)
+from app.services.seed_nodes_landmark_papers_v2 import (
+    LANDMARK_PAPERS_V2_EDGES,
+    LANDMARK_PAPERS_V2_NODES,
+)
 from app.services.seed_nodes_optimization import (
     OPTIMIZATION_PAPER_EDGES,
     OPTIMIZATION_PAPER_NODES,
@@ -24,6 +36,9 @@ SEED_NODES: list[dict] = (
     + OPTIMIZATION_PAPER_NODES
     + ARXIV_FRONTIER_NODES
     + BRIDGE_NODES
+    + LANDMARK_PAPER_NODES
+    + MINED_LANDMARK_NODES
+    + LANDMARK_PAPERS_V2_NODES
 )
 
 # Prerequisite edges: (source_id, target_id, strength, rationale)
@@ -198,22 +213,32 @@ SEED_EDGES: list[tuple[str, str, str, str]] = [
     ("arithmetic-circuits-r1cs", "zk-snarks", "required", "zk-SNARKs prove R1CS / QAP polynomial identities succinctly in zero knowledge"),
     ("dependent-type-theory", "lean4-autoformalization", "required", "Lean 4 checks mathematical proofs inside a dependent type theory kernel"),
     ("process-reward-models", "lean4-autoformalization", "recommended", "Reasoning search pairs with Lean 4 for automated theorem proving"),
-] + OPTIMIZATION_PAPER_EDGES + ARXIV_FRONTIER_EDGES + BRIDGE_EDGES
+] + OPTIMIZATION_PAPER_EDGES + ARXIV_FRONTIER_EDGES + BRIDGE_EDGES + LANDMARK_PAPER_EDGES + MINED_LANDMARK_EDGES + LANDMARK_PAPERS_V2_EDGES
 
 
 def seed_initial_graph(db: Session) -> None:
-    """Idempotently seed the starter knowledge DAG if the database is empty."""
-    existing_count = db.query(ConceptNode).count()
-    if existing_count > 0:
-        return
-
+    """Idempotently seed and incrementally sync any newly added starter concepts & edges."""
+    existing_node_ids = {row[0] for row in db.query(ConceptNode.id).all()}
+    added_nodes = 0
     for item in SEED_NODES:
-        db.add(ConceptNode(**item))
-    db.flush()
+        if item["id"] not in existing_node_ids:
+            db.add(ConceptNode(**item))
+            existing_node_ids.add(item["id"])
+            added_nodes += 1
+    if added_nodes:
+        db.flush()
 
-    valid_ids = {item["id"] for item in SEED_NODES}
+    existing_edges = {
+        (row[0], row[1]) for row in db.query(ConceptEdge.source_id, ConceptEdge.target_id).all()
+    }
+    added_edges = 0
     for src, tgt, strength, rationale in SEED_EDGES:
-        if src in valid_ids and tgt in valid_ids and src != tgt:
+        if (
+            src in existing_node_ids
+            and tgt in existing_node_ids
+            and src != tgt
+            and (src, tgt) not in existing_edges
+        ):
             db.add(
                 ConceptEdge(
                     source_id=src,
@@ -222,4 +247,8 @@ def seed_initial_graph(db: Session) -> None:
                     rationale=rationale,
                 )
             )
-    db.commit()
+            existing_edges.add((src, tgt))
+            added_edges += 1
+
+    if added_nodes or added_edges:
+        db.commit()

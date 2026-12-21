@@ -2,10 +2,12 @@ declare global {
   interface Window {
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
+    __DAGPEDIA_GA_ID?: string;
   }
 }
 
-let initializedMeasurementId: string | null = null;
+let initializedMeasurementId: string | null =
+  typeof window !== "undefined" ? window.__DAGPEDIA_GA_ID || null : null;
 
 /**
  * Idempotently loads Google Analytics 4 (gtag.js) for the given Measurement ID (e.g. G-XXXXXXXXXX).

@@ -854,7 +854,6 @@ BRIDGE_EDGES: list[tuple[str, str, str, str]] = [
     ("riemannian-geometry-metric-tensors", "einstein-field-equations", "required", "The Einstein tensor G_{mu nu} is built from the Ricci curvature of g_{mu nu}"),
     ("lagrangian-mechanics", "einstein-field-equations", "required", "Varying the Einstein-Hilbert action derives Einstein's field equations"),
     ("flrw-metric-friedmann-equations", "cosmic-microwave-background", "required", "Cosmic expansion cools the primordial plasma through recombination at z ~ 1100"),
-    ("statistical-mechanics-partition-function", "cosmic-microwave-background", "required", "Photon Bose-Einstein statistics produce the 2.725 K CMB blackbody spectrum"),
     ("maxwell-electromagnetism", "cosmic-microwave-background", "recommended", "Thomson scattering tightly couples photons and baryons prior to recombination"),
     ("cosmological-redshift-distances", "type-ia-supernovae-standard-candles", "required", "Luminosity distance d_L(z) = (1+z) D_M(z) maps supernova fluxes to H(z)"),
 

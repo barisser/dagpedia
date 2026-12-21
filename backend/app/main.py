@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -8,7 +9,8 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
 from app.database import Base, SessionLocal, engine
-from app.routers import auth, graph, ingestion, learners
+from app.routers import auth, graph, ingestion, learners, pipeline
+from app.services.pipeline import background_pipeline_loop, seed_default_pipeline_sources
 from app.services.seed_data import seed_initial_graph
 
 settings = get_settings()
@@ -20,9 +22,18 @@ async def lifespan(_: FastAPI):
     db = SessionLocal()
     try:
         seed_initial_graph(db)
+        seed_default_pipeline_sources(db)
     finally:
         db.close()
-    yield
+
+    bg_task = None
+    if settings.pipeline_auto_enabled:
+        bg_task = asyncio.create_task(background_pipeline_loop(settings.pipeline_interval_minutes))
+    try:
+        yield
+    finally:
+        if bg_task is not None:
+            bg_task.cancel()
 
 
 app = FastAPI(
@@ -43,6 +54,7 @@ app.include_router(auth.router)
 app.include_router(graph.router)
 app.include_router(learners.router)
 app.include_router(ingestion.router)
+app.include_router(pipeline.router)
 
 
 @app.get("/api/health")

@@ -911,7 +911,9 @@ ARXIV_FRONTIER_EDGES: list[tuple[str, str, str, str]] = [
 
     # Domain 5: Astrophysics & Cosmology (DESI 2024 VI)
     ("einstein-field-equations", "flrw-metric-friedmann-equations", "required", "Applying Einstein's equations to a homogeneous isotropic fluid yields the Friedmann equations"),
+    ("statistical-mechanics-partition-function", "flrw-metric-friedmann-equations", "required", "Perfect-fluid equation of state p = w*rho and thermodynamic scaling govern radiation, matter, and vacuum energy in the Friedmann equations"),
     ("flrw-metric-friedmann-equations", "cosmological-redshift-distances", "required", "Comoving distance integrals depend directly on the Friedmann expansion rate H(z)"),
+    ("maxwell-electromagnetism", "cosmological-redshift-distances", "recommended", "Null electromagnetic wave geodesics in expanding spacetime stretch photon wavelength as 1+z = a0/a"),
     ("cosmological-redshift-distances", "baryon-acoustic-oscillations", "required", "BAO measures D_M(z)/r_d and D_H(z)/r_d across spectroscopic redshift bins"),
     ("cosmic-microwave-background", "baryon-acoustic-oscillations", "required", "Recombination freezes primordial acoustic waves at the CMB-calibrated sound horizon r_d"),
     ("fourier-analysis", "baryon-acoustic-oscillations", "recommended", "BAO wiggles appear as oscillatory peaks in the 3D galaxy power spectrum P(k)"),

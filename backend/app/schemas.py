@@ -304,12 +304,21 @@ class ClusterGraphPayloadOut(BaseModel):
     llm_named_count: int
 
 
+class ExternalContextNodeOut(BaseModel):
+    node: ConceptNodeOut
+    area_id: str | None = None
+    area_title: str | None = None
+
+
 class ClusterExpandOut(BaseModel):
     cluster: ClusterNodeOut
     child_clusters: list[ClusterNodeOut] = Field(default_factory=list)
     child_cluster_edges: list[ClusterEdgeOut] = Field(default_factory=list)
     nodes: list[ConceptNodeOut] = Field(default_factory=list)
     edges: list[ConceptEdgeOut] = Field(default_factory=list)
+    external_prereq_nodes: list[ExternalContextNodeOut] = Field(default_factory=list)
+    external_unlock_nodes: list[ExternalContextNodeOut] = Field(default_factory=list)
+    external_edges: list[ConceptEdgeOut] = Field(default_factory=list)
 
 
 class ClusterRebuildRequest(BaseModel):
@@ -317,3 +326,77 @@ class ClusterRebuildRequest(BaseModel):
     force_rename: bool = False
     provider: str | None = None
     api_key: str | None = None
+
+
+class PipelineSourceOut(BaseModel):
+    id: str
+    name: str
+    source_type: str
+    query: str
+    domain_hint: str
+    enabled: bool
+    max_papers_per_run: int
+    total_papers_imported: int
+    total_concepts_added: int
+    seen_count: int
+    last_polled_at: datetime | None = None
+
+
+class PipelineSourceCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=160)
+    query: str = Field(..., min_length=2, max_length=240)
+    domain_hint: str = Field(default="Frontier Research", max_length=80)
+    max_papers_per_run: int = Field(default=2, ge=1, le=5)
+    enabled: bool = True
+
+
+class PipelineSourceUpdate(BaseModel):
+    enabled: bool | None = None
+    max_papers_per_run: int | None = Field(default=None, ge=1, le=5)
+    query: str | None = Field(default=None, min_length=2, max_length=240)
+    domain_hint: str | None = Field(default=None, max_length=80)
+
+
+class PipelineRunOut(BaseModel):
+    id: str
+    task_type: str
+    trigger: str
+    status: str
+    provider_used: str
+    nodes_added: int
+    edges_added: int
+    nodes_enriched: int
+    summary: str
+    details: dict = Field(default_factory=dict)
+    error_message: str | None = None
+    started_at: datetime
+    finished_at: datetime | None = None
+
+
+class PipelineRunRequest(BaseModel):
+    task_type: Literal[
+        "arxiv_sync",
+        "discover_connections",
+        "resolve_dependencies",
+        "enrich_articles",
+        "rebuild_clusters",
+        "full_cycle",
+    ] = "full_cycle"
+    max_items: int = Field(default=3, ge=1, le=12)
+    source_ids: list[str] | None = None
+    provider: str | None = None
+    api_key: str | None = None
+
+
+class PipelineStatusOut(BaseModel):
+    auto_scheduler_enabled: bool
+    interval_minutes: int
+    cron_secret_configured: bool
+    total_nodes: int
+    total_edges: int
+    unsatisfied_nodes: int
+    thin_articles_count: int
+    underconnected_nodes_count: int
+    active_sources_count: int
+    total_sources_count: int
+    recent_runs: list[PipelineRunOut] = Field(default_factory=list)

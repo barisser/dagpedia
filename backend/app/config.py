@@ -31,7 +31,12 @@ class Settings(BaseSettings):
     session_max_age_days: int = 30
 
     # Analytics (Google Analytics 4 Measurement ID, e.g. G-XXXXXXXXXX)
-    ga_measurement_id: str = ""
+    ga_measurement_id: str = "G-K07EMBKR8M"
+
+    # Ongoing Knowledge Pipeline (automated arXiv import, connection discovery & article enrichment)
+    pipeline_auto_enabled: bool = False
+    pipeline_interval_minutes: int = 360
+    pipeline_cron_secret: str = ""
 
     @property
     def effective_database_url(self) -> str:

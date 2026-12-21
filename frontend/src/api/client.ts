@@ -14,6 +14,10 @@ import type {
   LearningPath,
   ManuscriptIngestResult,
   MasteryStatus,
+  PipelineRun,
+  PipelineSource,
+  PipelineStatus,
+  PipelineTaskType,
   ResolveUnsatisfiedResult,
   SearchResult,
 } from "../types/graph";
@@ -72,6 +76,54 @@ export const api = {
     request<ClusterGraphPayload>("/api/graph/clusters/rebuild", {
       method: "POST",
       body: JSON.stringify(opts || {}),
+    }),
+
+  getPipelineStatus: () => request<PipelineStatus>("/api/pipeline/status"),
+
+  listPipelineSources: () => request<PipelineSource[]>("/api/pipeline/sources"),
+
+  createPipelineSource: (payload: {
+    name: string;
+    query: string;
+    domain_hint?: string;
+    max_papers_per_run?: number;
+    enabled?: boolean;
+  }) =>
+    request<PipelineSource>("/api/pipeline/sources", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  updatePipelineSource: (
+    sourceId: string,
+    payload: {
+      enabled?: boolean;
+      max_papers_per_run?: number;
+      query?: string;
+      domain_hint?: string;
+    }
+  ) =>
+    request<PipelineSource>(`/api/pipeline/sources/${encodeURIComponent(sourceId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
+  deletePipelineSource: (sourceId: string) =>
+    request<{ status: string; id: string }>(
+      `/api/pipeline/sources/${encodeURIComponent(sourceId)}`,
+      { method: "DELETE" }
+    ),
+
+  runPipelineTask: (payload: {
+    task_type: PipelineTaskType;
+    max_items?: number;
+    source_ids?: string[];
+    provider?: string;
+    api_key?: string;
+  }) =>
+    request<PipelineRun>("/api/pipeline/run", {
+      method: "POST",
+      body: JSON.stringify(payload),
     }),
 
   getNode: (nodeId: string) =>

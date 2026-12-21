@@ -256,10 +256,71 @@ export interface ClusterGraphPayload {
   llm_named_count: number;
 }
 
+export interface ExternalContextNode {
+  node: ConceptNode;
+  area_id: string | null;
+  area_title: string | null;
+}
+
 export interface ClusterExpandPayload {
   cluster: ClusterNode;
   child_clusters: ClusterNode[];
   child_cluster_edges: ClusterEdge[];
   nodes: ConceptNode[];
   edges: ConceptEdge[];
+  external_prereq_nodes?: ExternalContextNode[];
+  external_unlock_nodes?: ExternalContextNode[];
+  external_edges?: ConceptEdge[];
+}
+
+export type PipelineTaskType =
+  | "arxiv_sync"
+  | "discover_connections"
+  | "resolve_dependencies"
+  | "enrich_articles"
+  | "rebuild_clusters"
+  | "full_cycle";
+
+export interface PipelineSource {
+  id: string;
+  name: string;
+  source_type: string;
+  query: string;
+  domain_hint: string;
+  enabled: boolean;
+  max_papers_per_run: number;
+  total_papers_imported: number;
+  total_concepts_added: number;
+  seen_count: number;
+  last_polled_at?: string | null;
+}
+
+export interface PipelineRun {
+  id: string;
+  task_type: PipelineTaskType | string;
+  trigger: "manual" | "scheduled" | "webhook" | string;
+  status: "running" | "completed" | "failed" | string;
+  provider_used: string;
+  nodes_added: number;
+  edges_added: number;
+  nodes_enriched: number;
+  summary: string;
+  details: Record<string, unknown>;
+  error_message?: string | null;
+  started_at: string;
+  finished_at?: string | null;
+}
+
+export interface PipelineStatus {
+  auto_scheduler_enabled: boolean;
+  interval_minutes: number;
+  cron_secret_configured: boolean;
+  total_nodes: number;
+  total_edges: number;
+  unsatisfied_nodes: number;
+  thin_articles_count: number;
+  underconnected_nodes_count: number;
+  active_sources_count: number;
+  total_sources_count: number;
+  recent_runs: PipelineRun[];
 }

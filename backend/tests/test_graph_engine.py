@@ -368,7 +368,7 @@ def test_hierarchical_leiden_clustering_and_expand():
         assert res.status_code == 200
         data = res.json()
         assert data["total_concepts"] >= 180
-        assert 5 <= len(data["clusters"]) <= 20
+        assert 5 <= len(data["clusters"]) <= 28
         assert len(data["edges"]) >= 10
         assert data["llm_named_count"] >= 1  # untouched seed clusters hit seed_cluster_cache.json
 
@@ -376,16 +376,33 @@ def test_hierarchical_leiden_clustering_and_expand():
         covered = sum(c["node_count"] for c in data["clusters"])
         assert covered == data["total_concepts"]
 
+        # Strict-DAG guarantee: ZERO quotient cycles and ZERO reverse edges at Level 0
+        import networkx as nx
+        q0 = nx.DiGraph()
+        for c in data["clusters"]:
+            q0.add_node(c["id"])
+        for e in data["edges"]:
+            assert e["reverse_edge_count"] == 0, f"Bidirectional edge {e}"
+            q0.add_edge(e["source_id"], e["target_id"])
+        assert nx.is_directed_acyclic_graph(q0)
+
         # Ordered monotonically by mean topological depth
         depths = [c["mean_depth"] for c in data["clusters"]]
         assert depths == sorted(depths)
 
-        # Expand a macro cluster with sub-clusters
+        # Expand a macro cluster with sub-clusters and verify Level 1 is ALSO a strict DAG
         macro_with_subs = next(c for c in data["clusters"] if c["child_cluster_ids"])
         exp = client.get(f"/api/graph/clusters/{macro_with_subs['id']}/expand")
         assert exp.status_code == 200
         exp_data = exp.json()
         assert len(exp_data["child_clusters"]) >= 2
+        q1 = nx.DiGraph()
+        for sc in exp_data["child_clusters"]:
+            q1.add_node(sc["id"])
+        for e in exp_data["child_cluster_edges"]:
+            assert e["reverse_edge_count"] == 0
+            q1.add_edge(e["source_id"], e["target_id"])
+        assert nx.is_directed_acyclic_graph(q1)
 
         # Expand directly to leaf concept cards
         leaf_exp = client.get(f"/api/graph/clusters/{macro_with_subs['id']}/expand?leaf=true")

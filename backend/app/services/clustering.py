@@ -33,6 +33,7 @@ from app.schemas import (
     ClusterExpandOut,
     ClusterGraphPayloadOut,
     ClusterNodeOut,
+    ExternalContextNodeOut,
 )
 from app.services.ai_provider import get_provider_status
 from app.services.graph_engine import (
@@ -45,7 +46,7 @@ from app.services.manuscript_ingest import _call_llm_json
 
 logger = logging.getLogger(__name__)
 
-LEVEL0_RESOLUTION = 0.95
+LEVEL0_RESOLUTION = 0.78
 LEVEL1_RESOLUTION = 1.15
 MIN_SUBCLUSTER_SIZE = 10  # Only split Level-0 clusters with >= 10 nodes into Level-1 sub-clusters
 SEED_CACHE_PATH = Path(__file__).with_name("seed_cluster_cache.json")
@@ -111,6 +112,111 @@ def _run_leiden_partition(
     for comm in partition:
         if comm:
             groups.append(sorted(ordered[i] for i in comm))
+    return groups
+
+
+def _build_quotient_graph(
+    groups: list[list[str]],
+    sub_g: nx.DiGraph,
+) -> tuple[nx.DiGraph, dict[str, int]]:
+    node_to_idx: dict[str, int] = {}
+    for idx, grp in enumerate(groups):
+        for u in grp:
+            node_to_idx[u] = idx
+    q = nx.DiGraph()
+    for idx in range(len(groups)):
+        q.add_node(idx)
+    for u, v in sub_g.edges():
+        cu = node_to_idx.get(u)
+        cv = node_to_idx.get(v)
+        if cu is not None and cv is not None and cu != cv:
+            q.add_edge(cu, cv)
+    return q, node_to_idx
+
+
+def _run_strict_dag_leiden(
+    member_ids: list[str],
+    edges: list[tuple[str, str]],
+    g_nx: nx.DiGraph,
+    resolution: float,
+    merge_threshold: int = 4,
+    seed: int = 42,
+) -> list[list[str]]:
+    """
+    Organic Leiden clustering refined to guarantee a STRICTLY ACYCLIC quotient DAG:
+    1. Partition via Leiden (purely from edge topology, zero manual labels).
+    2. While the quotient graph has any cycle (SCC of size > 1), split an
+       SCC-participating cluster into (early, late) by SCC source-reachability.
+       Because the underlying graph is a DAG, this provably terminates with 0 cycles.
+    3. Greedily consolidate tiny slivers (<= merge_threshold) into their highest-
+       connectivity neighbor ONLY if the merge preserves strict acyclicity.
+    """
+    if not member_ids:
+        return []
+    sub_g = g_nx.subgraph(member_ids)
+    groups = _run_leiden_partition(member_ids, edges, resolution=resolution, seed=seed)
+
+    # Step 1: Provably break all quotient cycles
+    while True:
+        q, _ = _build_quotient_graph(groups, sub_g)
+        if nx.is_directed_acyclic_graph(q):
+            break
+        sccs = [s for s in nx.strongly_connected_components(q) if len(s) > 1]
+        scc = sccs[0]
+        scc_nodes: set[str] = set()
+        for cid in scc:
+            scc_nodes.update(groups[cid])
+        scc_sub = sub_g.subgraph(scc_nodes)
+
+        best_split: tuple[int, int, list[str], list[str]] | None = None
+        for cid in sorted(scc):
+            grp = set(groups[cid])
+            entries = {
+                v for v in grp if any(u in (scc_nodes - grp) for u in scc_sub.predecessors(v))
+            }
+            late: set[str] = set()
+            for e_node in entries:
+                late.add(e_node)
+                late.update(nx.descendants(scc_sub, e_node) & grp)
+            early = grp - late
+            if early and late:
+                balance = min(len(early), len(late))
+                if best_split is None or balance > best_split[0]:
+                    best_split = (balance, cid, sorted(early), sorted(late))
+
+        if best_split is None:
+            break
+        _, cid, early_list, late_list = best_split
+        groups[cid] = early_list
+        groups.append(late_list)
+
+    # Step 2: Acyclicity-preserving consolidation of tiny slivers
+    changed = True
+    while changed and len(groups) > 1:
+        changed = False
+        _, node_to_idx = _build_quotient_graph(groups, sub_g)
+        small_indices = [i for i, grp in enumerate(groups) if len(grp) <= merge_threshold]
+        small_indices.sort(key=lambda i: len(groups[i]))
+        for idx in small_indices:
+            grp = set(groups[idx])
+            neighbor_counts: dict[int, int] = {}
+            for u in grp:
+                for v in list(sub_g.predecessors(u)) + list(sub_g.successors(u)):
+                    c_other = node_to_idx.get(v)
+                    if c_other is not None and c_other != idx:
+                        neighbor_counts[c_other] = neighbor_counts.get(c_other, 0) + 1
+            for other_idx, _ in sorted(neighbor_counts.items(), key=lambda x: -x[1]):
+                cand = [list(g) for g in groups]
+                cand[other_idx] = sorted(cand[other_idx] + list(grp))
+                cand.pop(idx)
+                q_cand, _ = _build_quotient_graph(cand, sub_g)
+                if nx.is_directed_acyclic_graph(q_cand):
+                    groups = cand
+                    changed = True
+                    break
+            if changed:
+                break
+
     return groups
 
 
@@ -313,7 +419,9 @@ async def rebuild_clusters(
     cache_rows = _load_seed_cache_into_db(db)
 
     # Level 0: Macro clusters
-    l0_groups = _run_leiden_partition(all_ids, edge_pairs, resolution=LEVEL0_RESOLUTION, seed=42)
+    l0_groups = _run_strict_dag_leiden(
+        all_ids, edge_pairs, g_nx, resolution=LEVEL0_RESOLUTION, merge_threshold=4, seed=42
+    )
     # Sort Level-0 clusters by mean topological depth so IDs and layout follow Foundations -> Frontier
     l0_groups.sort(
         key=lambda grp: (
@@ -349,7 +457,9 @@ async def rebuild_clusters(
 
         # Level 1: Meso sub-clusters for larger macro areas
         if len(grp0) >= MIN_SUBCLUSTER_SIZE:
-            l1_groups = _run_leiden_partition(grp0, edge_pairs, resolution=LEVEL1_RESOLUTION, seed=42)
+            l1_groups = _run_strict_dag_leiden(
+                grp0, edge_pairs, g_nx, resolution=LEVEL1_RESOLUTION, merge_threshold=2, seed=42
+            )
             # Only keep sub-clustering if Leiden actually splits into >= 2 meaningful parts
             if len(l1_groups) >= 2:
                 l1_groups.sort(
@@ -463,7 +573,9 @@ def ensure_clusters_built(db: Session) -> None:
     edge_pairs = [(e.source_id, e.target_id) for e in edges]
     cache_rows = _load_seed_cache_into_db(db)
 
-    l0_groups = _run_leiden_partition(all_ids, edge_pairs, resolution=LEVEL0_RESOLUTION, seed=42)
+    l0_groups = _run_strict_dag_leiden(
+        all_ids, edge_pairs, g_nx, resolution=LEVEL0_RESOLUTION, merge_threshold=4, seed=42
+    )
     l0_groups.sort(
         key=lambda grp: (
             sum(depths.get(nid, 0) for nid in grp) / max(len(grp), 1),
@@ -505,7 +617,9 @@ def ensure_clusters_built(db: Session) -> None:
         )
 
         if len(grp0) >= MIN_SUBCLUSTER_SIZE:
-            l1_groups = _run_leiden_partition(grp0, edge_pairs, resolution=LEVEL1_RESOLUTION, seed=42)
+            l1_groups = _run_strict_dag_leiden(
+                grp0, edge_pairs, g_nx, resolution=LEVEL1_RESOLUTION, merge_threshold=2, seed=42
+            )
             if len(l1_groups) >= 2:
                 l1_groups.sort(
                     key=lambda grp: (
@@ -616,10 +730,52 @@ def expand_cluster(
         for e in edges
         if e.source_id in member_set and e.target_id in member_set
     ]
+
+    # Map every concept to its Level-0 macro area so external context portals know where to jump
+    node_to_area: dict[str, tuple[str, str]] = {}
+    for c in all_clusters:
+        if c.level == 0:
+            for nid in c.member_ids:
+                node_to_area[nid] = (c.id, c.title)
+
+    ext_prereq_ids: set[str] = set()
+    ext_unlock_ids: set[str] = set()
+    ext_edges_out = []
+    for e in edges:
+        if e.source_id not in member_set and e.target_id in member_set and e.source_id in node_map:
+            ext_prereq_ids.add(e.source_id)
+            ext_edges_out.append(serialize_edge(e))
+        elif e.source_id in member_set and e.target_id not in member_set and e.target_id in node_map:
+            ext_unlock_ids.add(e.target_id)
+            ext_edges_out.append(serialize_edge(e))
+
+    # Avoid placing the same external node in both prereqs and unlocks
+    ext_unlock_ids -= ext_prereq_ids
+
+    external_prereq_nodes = [
+        ExternalContextNodeOut(
+            node=serialize_node(node_map[nid], g_nx, depths),
+            area_id=node_to_area.get(nid, (None, None))[0],
+            area_title=node_to_area.get(nid, (None, None))[1],
+        )
+        for nid in sorted(ext_prereq_ids, key=lambda x: (depths.get(x, 0), node_map[x].title))
+    ]
+    external_unlock_nodes = [
+        ExternalContextNodeOut(
+            node=serialize_node(node_map[nid], g_nx, depths),
+            area_id=node_to_area.get(nid, (None, None))[0],
+            area_title=node_to_area.get(nid, (None, None))[1],
+        )
+        for nid in sorted(ext_unlock_ids, key=lambda x: (depths.get(x, 0), node_map[x].title))
+    ]
+
     return ClusterExpandOut(
         cluster=_serialize_cluster(cluster, children_by_parent),
         child_clusters=[],
         child_cluster_edges=[],
         nodes=nodes_out,
         edges=edges_out,
+        external_prereq_nodes=external_prereq_nodes,
+        external_unlock_nodes=external_unlock_nodes,
+        external_edges=ext_edges_out,
     )
