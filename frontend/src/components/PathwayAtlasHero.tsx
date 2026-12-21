@@ -3,8 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
-  Clock,
-  Compass,
   GitBranch,
   Loader2,
   Route,
@@ -49,26 +47,26 @@ interface PositionedEdge {
   rationale?: string | null;
 }
 
-const SPINE_W = 158;
+const SPINE_W = 160;
 const SPINE_H = 82;
-const SIDE_W = 162;
+const SIDE_W = 164;
 const SIDE_H = 66;
-const FOCUS_W = 286;
-const FOCUS_H = 216;
-const UNLOCK_W = 188;
-const UNLOCK_H = 84;
-const STAGE_H = 380;
+const FOCUS_W = 296;
+const FOCUS_H = 210;
+const UNLOCK_W = 190;
+const UNLOCK_H = 82;
+const STAGE_H = 368;
 const CENTER_Y = STAGE_H / 2;
 
 function masteryDotColor(status: MasteryStatus, isFrontier: boolean): string {
-  if (status === "known") return "bg-emerald-600";
-  if (status === "familiar") return "bg-amber-500";
-  if (isFrontier) return "bg-[#0645ad]";
+  if (status === "known") return "bg-emerald-500";
+  if (status === "familiar") return "bg-amber-400";
+  if (isFrontier) return "bg-blue-600";
   return "bg-neutral-300";
 }
 
 function bezierPath(x1: number, y1: number, x2: number, y2: number): string {
-  const dx = Math.max(28, (x2 - x1) * 0.52);
+  const dx = Math.max(26, (x2 - x1) * 0.5);
   return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
 }
 
@@ -108,7 +106,6 @@ export function PathwayAtlasHero({
         setWindowData(data);
         setTrail([{ id: data.focus.id, title: data.focus.title }]);
       } catch {
-        // Fallback retry without exclude filter
         try {
           const data = await api.getRandomSpotlight({ spineLen: 2 });
           setWindowData(data);
@@ -148,28 +145,26 @@ export function PathwayAtlasHero({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Deterministic architectural layout for the bounded O(depth) pathway window
   const { positionedNodes, positionedEdges, stageWidth, focusCenterX } = useMemo(() => {
     if (!windowData) {
       return {
         positionedNodes: [] as PositionedNode[],
         positionedEdges: [] as PositionedEdge[],
-        stageWidth: 1080,
-        focusCenterX: 540,
+        stageWidth: 1020,
+        focusCenterX: 510,
       };
     }
 
     const nodes: PositionedNode[] = [];
     const edges: PositionedEdge[] = [];
 
-    const spineList = windowData.spine.slice(-2); // Fits 100% inside 1060px desktop stage with zero clipping
-    const sideList = windowData.side_prereqs.slice(0, 2); // Up to 2 converging side branches
-    const unlockList = windowData.unlocks.slice(0, 3); // Up to 3 forward frontier branches
+    const spineList = windowData.spine.slice(-2);
+    const sideList = windowData.side_prereqs.slice(0, 2);
+    const unlockList = windowData.unlocks.slice(0, 3);
 
-    const leftPad = windowData.hidden_earlier_steps > 0 ? 112 : 28;
+    const leftPad = windowData.hidden_earlier_steps > 0 ? 110 : 28;
     const spineGap = 30;
 
-    // 1. Place spine nodes horizontally along center line
     let cursorX = leftPad;
     const spinePositions: PositionedNode[] = [];
     spineList.forEach((sn) => {
@@ -186,7 +181,6 @@ export function PathwayAtlasHero({
       cursorX += SPINE_W + spineGap;
     });
 
-    // Connect consecutive spine nodes
     for (let i = 0; i < spinePositions.length - 1; i++) {
       const a = spinePositions[i];
       const b = spinePositions[i + 1];
@@ -203,12 +197,11 @@ export function PathwayAtlasHero({
       });
     }
 
-    // 2. Place converging side prerequisites above/below the immediate spine parent
     const sideAnchorX =
       spinePositions.length > 0
-        ? spinePositions[spinePositions.length - 1].x - 4
+        ? spinePositions[spinePositions.length - 1].x - 2
         : leftPad;
-    const sideYSlots = sideList.length === 1 ? [36] : [30, STAGE_H - SIDE_H - 30];
+    const sideYSlots = sideList.length === 1 ? [34] : [26, STAGE_H - SIDE_H - 26];
 
     const sidePositions: PositionedNode[] = [];
     sideList.forEach((sideNode, idx) => {
@@ -216,7 +209,7 @@ export function PathwayAtlasHero({
         node: sideNode,
         role: "side",
         x: sideAnchorX,
-        y: sideYSlots[idx] ?? 30,
+        y: sideYSlots[idx] ?? 26,
         w: SIDE_W,
         h: SIDE_H,
       };
@@ -224,10 +217,9 @@ export function PathwayAtlasHero({
       sidePositions.push(pn);
     });
 
-    // 3. Place Spotlight Focus Card
     const focusX =
       spinePositions.length > 0
-        ? cursorX + 12
+        ? cursorX + 10
         : sidePositions.length > 0
         ? sideAnchorX + SIDE_W + 52
         : 90;
@@ -241,7 +233,6 @@ export function PathwayAtlasHero({
     };
     nodes.push(focusNodePos);
 
-    // Connect last spine node -> Focus
     if (spinePositions.length > 0) {
       const lastSpine = spinePositions[spinePositions.length - 1];
       edges.push({
@@ -257,7 +248,6 @@ export function PathwayAtlasHero({
       });
     }
 
-    // Connect side prerequisites -> Focus (curved converging Bézier arcs!)
     sidePositions.forEach((sp, idx) => {
       const targetAnchorY =
         idx === 0
@@ -276,9 +266,8 @@ export function PathwayAtlasHero({
       });
     });
 
-    // 4. Place Unlocked Frontier Nodes branching rightward from Focus
     const unlockX = focusNodePos.x + focusNodePos.w + 46;
-    const unlockSpacing = 22;
+    const unlockSpacing = 20;
     const totalUnlocksH =
       unlockList.length * UNLOCK_H +
       Math.max(0, unlockList.length - 1) * unlockSpacing;
@@ -318,7 +307,7 @@ export function PathwayAtlasHero({
     const rightEdge =
       unlockList.length > 0
         ? unlockX + UNLOCK_W + 24
-        : focusNodePos.x + focusNodePos.w + 210;
+        : focusNodePos.x + focusNodePos.w + 206;
 
     return {
       positionedNodes: nodes,
@@ -328,7 +317,6 @@ export function PathwayAtlasHero({
     };
   }, [windowData]);
 
-  // Smoothly keep the spotlight card comfortably centered in the scrollable stage
   useEffect(() => {
     const el = scrollContainerRef.current;
     if (!el || !windowData) return;
@@ -352,23 +340,22 @@ export function PathwayAtlasHero({
   const focusNode = windowData?.focus;
 
   return (
-    <div className="rounded-[6px] border border-neutral-300 bg-white shadow-[0_2px_14px_rgba(15,23,42,0.05)] overflow-hidden">
-      {/* Atlas Control Ribbon (strictly single-row on desktop) */}
-      <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 border-b border-neutral-200 bg-white px-4 py-2">
-        <div className="flex items-center gap-1 overflow-x-auto min-w-0">
-          <span className="mr-1 shrink-0 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-neutral-800">
-            <Compass className="h-3.5 w-3.5 text-[#0645ad]" />
-            Pathway Atlas
+    <div className="rounded-2xl border border-neutral-200/90 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.04)] overflow-hidden">
+      {/* Quiet Control Strip */}
+      <div className="flex items-center justify-between gap-2 border-b border-neutral-100 bg-white px-5 py-2.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto min-w-0">
+          <span className="mr-1.5 shrink-0 text-[11px] font-semibold uppercase tracking-[0.12em] text-neutral-400">
+            Explore a pathway
           </span>
           <button
             onClick={() => {
               setActiveDomain("");
               void loadRandomSpotlight("");
             }}
-            className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium transition ${
+            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
               activeDomain === ""
                 ? "bg-neutral-900 text-white"
-                : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-950"
+                : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
             }`}
           >
             All
@@ -380,10 +367,10 @@ export function PathwayAtlasHero({
                 setActiveDomain(d);
                 void loadRandomSpotlight(d);
               }}
-              className={`hidden sm:inline-block shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium transition ${
+              className={`hidden sm:inline-block shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
                 activeDomain === d
                   ? "bg-neutral-900 text-white"
-                  : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-950"
+                  : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
               }`}
             >
               {d === "Frontier Research"
@@ -397,7 +384,7 @@ export function PathwayAtlasHero({
                 : d === "Astrophysics & Cosmology"
                 ? "Cosmology"
                 : d === "Computational Biology"
-                ? "Bio"
+                ? "Biology"
                 : d}
             </button>
           ))}
@@ -411,29 +398,28 @@ export function PathwayAtlasHero({
                 setTrail((t) => t.slice(0, -1));
                 void pivotToNode(prev.id, false);
               }}
-              className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-800 hover:border-neutral-900"
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 transition hover:border-neutral-400 hover:text-neutral-950"
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> Step Back
+              <ArrowLeft className="h-3 w-3" /> Back
             </button>
           )}
           <button
             onClick={() => void loadRandomSpotlight()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded border border-neutral-900 bg-neutral-900 px-3 py-1 text-xs font-medium text-white transition hover:bg-neutral-700 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-neutral-200 bg-[#fafaf8] px-3 py-1 text-xs font-medium text-neutral-800 transition hover:border-neutral-400 hover:bg-white disabled:opacity-60"
           >
             {loading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-3 w-3 animate-spin" />
             ) : (
-              <Shuffle className="h-3.5 w-3.5" />
+              <Shuffle className="h-3 w-3 text-[#0645ad]" />
             )}
-            Shuffle Topic
+            Shuffle
           </button>
         </div>
       </div>
 
-      {/* Stylized Architectural Dot-Grid Pathway Canvas */}
+      {/* Airy Warm-Paper Architectural Dot-Grid Stage */}
       <div className="relative atlas-grid-bg">
-        {/* Left/Right soft edge vignettes hinting at infinite continuation */}
         <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 atlas-fade-left" />
         <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 atlas-fade-right" />
 
@@ -447,11 +433,8 @@ export function PathwayAtlasHero({
               <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Charting pathway...
             </div>
           ) : (
-            <div
-              className="relative h-full"
-              style={{ width: `${stageWidth}px` }}
-            >
-              {/* Crisp SVG Cubic Bézier Layer */}
+            <div className="relative mx-auto h-full" style={{ width: `${stageWidth}px` }}>
+              {/* Delicate SVG Cubic Bézier Connectors */}
               <svg
                 width={stageWidth}
                 height={STAGE_H}
@@ -463,19 +446,19 @@ export function PathwayAtlasHero({
                     viewBox="0 0 10 10"
                     refX="8.5"
                     refY="5"
-                    markerWidth="6"
-                    markerHeight="6"
+                    markerWidth="5.5"
+                    markerHeight="5.5"
                     orient="auto-start-reverse"
                   >
-                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#171717" />
+                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#404040" />
                   </marker>
                   <marker
                     id="atlas-arrow-accent"
                     viewBox="0 0 10 10"
                     refX="8.5"
                     refY="5"
-                    markerWidth="6"
-                    markerHeight="6"
+                    markerWidth="5.5"
+                    markerHeight="5.5"
                     orient="auto-start-reverse"
                   >
                     <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0645ad" />
@@ -485,23 +468,22 @@ export function PathwayAtlasHero({
                     viewBox="0 0 10 10"
                     refX="8.5"
                     refY="5"
-                    markerWidth="6"
-                    markerHeight="6"
+                    markerWidth="5.5"
+                    markerHeight="5.5"
                     orient="auto-start-reverse"
                   >
-                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#737373" />
+                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#9ca3af" />
                   </marker>
                 </defs>
 
-                {/* Left infinite-horizon dashed lead-in line when deeper ancestors exist */}
                 {windowData.hidden_earlier_steps > 0 && windowData.spine.length > 0 && (
                   <line
                     x1={16}
                     y1={CENTER_Y}
-                    x2={110}
+                    x2={108}
                     y2={CENTER_Y}
-                    stroke="#a3a3a3"
-                    strokeWidth={1.6}
+                    stroke="#cbd5e1"
+                    strokeWidth={1.5}
                     strokeDasharray="4 4"
                   />
                 )}
@@ -513,10 +495,10 @@ export function PathwayAtlasHero({
                   const stroke = isHighlighted
                     ? "#0645ad"
                     : edge.kind === "spine"
-                    ? "#262626"
-                    : edge.kind === "unlock"
                     ? "#525252"
-                    : "#737373";
+                    : edge.kind === "unlock"
+                    ? "#737373"
+                    : "#a3a3a3";
                   const marker = isHighlighted
                     ? "url(#atlas-arrow-accent)"
                     : edge.kind === "spine"
@@ -529,7 +511,7 @@ export function PathwayAtlasHero({
                       fill="none"
                       stroke={stroke}
                       strokeWidth={
-                        isHighlighted ? 2.4 : edge.kind === "spine" ? 2.0 : 1.35
+                        isHighlighted ? 2.2 : edge.kind === "spine" ? 1.75 : 1.25
                       }
                       strokeDasharray={edge.kind === "side" ? "4 3" : undefined}
                       markerEnd={marker}
@@ -543,18 +525,15 @@ export function PathwayAtlasHero({
               {windowData.hidden_earlier_steps > 0 && windowData.spine.length > 0 && (
                 <button
                   onClick={() => void pivotToNode(windowData.spine[0].id)}
-                  title={`Walk backward into ${windowData.hidden_earlier_steps} earlier foundational concepts`}
-                  style={{
-                    left: 14,
-                    top: CENTER_Y - 18,
-                  }}
-                  className="absolute z-10 inline-flex items-center gap-1 rounded-full border border-neutral-300 bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-neutral-600 shadow-2xs transition hover:border-neutral-900 hover:text-neutral-950"
+                  title={`Walk backward into ${windowData.hidden_earlier_steps} deeper prerequisite concepts`}
+                  style={{ left: 12, top: CENTER_Y - 15 }}
+                  className="absolute z-10 inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-white/95 px-2.5 py-1 text-[10px] font-medium text-neutral-500 shadow-2xs transition hover:border-neutral-400 hover:text-neutral-900"
                 >
-                  ← +{windowData.hidden_earlier_steps} deeper
+                  ← +{windowData.hidden_earlier_steps} earlier
                 </button>
               )}
 
-              {/* Positioned Cards */}
+              {/* Positioned Pathway Cards */}
               {positionedNodes.map((pn) => {
                 const n = pn.node;
                 const st = mastery[n.id] || "unknown";
@@ -573,62 +552,52 @@ export function PathwayAtlasHero({
                       onMouseEnter={() => {
                         setHoveredId(n.id);
                         setHoveredRationale(
-                          `Spotlight concept · ${windowData.total_ancestors} total prerequisites · ${windowData.total_descendants} downstream topics`
+                          `${n.title}: ${windowData.total_ancestors} prerequisite concepts · ${windowData.total_descendants} downstream topics`
                         );
                       }}
                       onMouseLeave={() => {
                         setHoveredId(null);
                         setHoveredRationale(null);
                       }}
-                      className="absolute z-20 flex flex-col justify-between rounded-[5px] border-2 border-neutral-950 bg-white p-4 shadow-[5px_5px_0px_rgba(23,23,23,0.12)]"
+                      className="absolute z-20 flex flex-col justify-between rounded-xl border border-neutral-900/90 bg-white p-5 shadow-[0_12px_32px_rgba(15,23,42,0.09)]"
                     >
                       <div>
-                        <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                        <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-neutral-400">
                           <span className="truncate text-[#0645ad]">
                             {n.subdomain || n.domain}
                           </span>
-                          <span className="shrink-0 rounded bg-neutral-950 px-1.5 py-0.5 text-[9px] text-white">
-                            Lv.{n.difficulty}/5
+                          <span className="shrink-0 text-neutral-500">
+                            Level {n.difficulty}
                           </span>
                         </div>
 
-                        <h2 className="mt-1.5 font-wiki-serif text-[19px] font-bold leading-snug text-neutral-950">
+                        <button
+                          onClick={() => onOpenArticle(n.id, n.id)}
+                          className="mt-1.5 text-left font-wiki-serif text-[20px] font-semibold leading-snug text-neutral-950 transition hover:text-[#0645ad]"
+                        >
                           {n.title}
-                        </h2>
+                        </button>
 
-                        <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-neutral-600">
+                        <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-neutral-600">
                           <FormattedNotation text={n.summary} />
                         </p>
                       </div>
 
-                      <div className="mt-3 border-t border-neutral-200 pt-2.5">
-                        <div className="flex items-center justify-between text-[11px] text-neutral-600">
-                          <span>
-                            <strong className="text-neutral-950">
-                              {windowData.total_ancestors + 1}
-                            </strong>{" "}
-                            topics in path
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="h-3 w-3" /> ~
-                            {Math.round(windowData.estimated_cone_hours)}h full cone
-                          </span>
-                        </div>
-
-                        <div className="mt-2.5 flex gap-2">
-                          <button
-                            onClick={() => onOpenArticle(n.id, n.id)}
-                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded border border-neutral-950 bg-neutral-950 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-neutral-800"
-                          >
-                            <BookOpen className="h-3.5 w-3.5" /> Read Article
-                          </button>
-                          <button
-                            onClick={() => onStartGuidedPath(n.id)}
-                            className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-neutral-300 bg-[#f8f9fa] px-2.5 py-1.5 text-xs font-semibold text-neutral-900 transition hover:border-neutral-900 hover:bg-white"
-                          >
-                            <Route className="h-3.5 w-3.5" /> Study Path
-                          </button>
-                        </div>
+                      <div className="mt-4 flex items-center justify-between border-t border-neutral-100 pt-3">
+                        <button
+                          onClick={() => onOpenArticle(n.id, n.id)}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-950 hover:text-[#0645ad]"
+                        >
+                          <BookOpen className="h-3.5 w-3.5 text-[#0645ad]" />
+                          Read Article
+                        </button>
+                        <button
+                          onClick={() => onStartGuidedPath(n.id)}
+                          className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1 text-[11px] font-medium text-neutral-700 transition hover:bg-neutral-900 hover:text-white"
+                        >
+                          <Route className="h-3 w-3" />
+                          Path ({windowData.total_ancestors + 1})
+                        </button>
                       </div>
                     </div>
                   );
@@ -641,11 +610,7 @@ export function PathwayAtlasHero({
                   return (
                     <div
                       key={n.id}
-                      style={{
-                        left: pn.x,
-                        top: pn.y,
-                        width: pn.w,
-                      }}
+                      style={{ left: pn.x, top: pn.y, width: pn.w }}
                       className="absolute z-10"
                     >
                       <button
@@ -655,7 +620,7 @@ export function PathwayAtlasHero({
                           setHoveredRationale(
                             n.rationale
                               ? `${n.title} → ${n.rationale}`
-                              : `Click to pivot pathway onto ${n.title}`
+                              : `Click to pivot pathway to ${n.title}`
                           );
                         }}
                         onMouseLeave={() => {
@@ -663,47 +628,46 @@ export function PathwayAtlasHero({
                           setHoveredRationale(null);
                         }}
                         style={{ minHeight: pn.h }}
-                        className="group flex w-full flex-col justify-between rounded-[4px] border border-neutral-400 bg-white px-3 py-2 text-left shadow-[2px_2px_0px_rgba(23,23,23,0.06)] transition hover:-translate-y-0.5 hover:border-neutral-950 hover:shadow-[3px_3px_0px_rgba(6,69,173,0.14)]"
+                        className="group flex w-full flex-col justify-between rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-neutral-400 hover:shadow-md"
                       >
-                        <div className="flex items-center justify-between gap-1 text-[10px] text-neutral-500">
-                          <span className="font-semibold">Lv.{n.difficulty}</span>
+                        <div className="flex items-center justify-between gap-1 text-[10px] text-neutral-400">
+                          <span className="font-medium">Lv.{n.difficulty}</span>
                           <span
                             className={`h-2 w-2 rounded-full ${masteryDotColor(st, isFr)}`}
                             title={`Status: ${st}`}
                           />
                         </div>
-                        <div className="mt-0.5 line-clamp-2 font-wiki-serif text-[12.5px] font-bold leading-snug text-neutral-900 group-hover:text-[#0645ad]">
+                        <div className="mt-1 line-clamp-2 font-wiki-serif text-[13px] font-semibold leading-snug text-neutral-900 group-hover:text-[#0645ad]">
                           {n.title}
                         </div>
-                        <div className="mt-1 flex items-center justify-between text-[10px] text-neutral-400">
-                          <span>{n.prereq_count} in</span>
-                          <span>{n.unlock_count} out</span>
+                        <div className="mt-1.5 text-[10px] text-neutral-400">
+                          {n.prereq_count} {n.prereq_count === 1 ? "prereq" : "prereqs"}
                         </div>
                       </button>
 
                       {alts.length > 0 && (
-                        <div className="relative mt-1 flex justify-center">
+                        <div className="relative mt-1.5 flex justify-center">
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               setOpenBranchFor(isBranchOpen ? null : n.id);
                             }}
-                            className="inline-flex items-center gap-1 rounded-full border border-neutral-300 bg-white px-2 py-0.5 text-[10px] font-medium text-neutral-600 hover:border-[#0645ad] hover:text-[#0645ad]"
+                            className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-white/95 px-2 py-0.5 text-[10px] font-medium text-neutral-500 transition hover:border-[#0645ad] hover:text-[#0645ad]"
                           >
                             <GitBranch className="h-2.5 w-2.5" />+{alts.length} parallel
                           </button>
 
                           {isBranchOpen && (
-                            <div className="absolute left-0 top-6 z-30 w-56 rounded border border-neutral-300 bg-white p-1.5 shadow-xl">
-                              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                            <div className="absolute left-0 top-6 z-30 w-56 rounded-lg border border-neutral-200 bg-white p-1.5 shadow-xl">
+                              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
                                 Parallel prerequisites
                               </div>
                               {alts.map((alt) => (
                                 <button
                                   key={alt.id}
                                   onClick={() => void pivotToNode(alt.id)}
-                                  className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-xs text-neutral-800 hover:bg-[#f8f9fa] hover:text-[#0645ad]"
+                                  className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs text-neutral-800 hover:bg-[#fafaf8] hover:text-[#0645ad]"
                                 >
                                   <span className="truncate font-medium">
                                     {alt.title}
@@ -744,15 +708,15 @@ export function PathwayAtlasHero({
                         width: pn.w,
                         minHeight: pn.h,
                       }}
-                      className="group absolute z-10 flex flex-col justify-between rounded-[4px] border border-dashed border-neutral-400 bg-white/95 px-2.5 py-2 text-left transition hover:-translate-y-0.5 hover:border-solid hover:border-[#0645ad]"
+                      className="group absolute z-10 flex flex-col justify-between rounded-xl border border-dashed border-neutral-300 bg-white/90 px-3 py-2 text-left transition hover:-translate-y-0.5 hover:border-solid hover:border-[#0645ad] hover:bg-white hover:shadow-sm"
                     >
-                      <div className="flex items-center justify-between text-[10px] text-neutral-500">
-                        <span className="uppercase tracking-wider">Also needs</span>
+                      <div className="flex items-center justify-between text-[10px] text-neutral-400">
+                        <span>Also requires</span>
                         <span
                           className={`h-2 w-2 rounded-full ${masteryDotColor(st, isFr)}`}
                         />
                       </div>
-                      <div className="mt-0.5 line-clamp-2 font-wiki-serif text-[12px] font-bold leading-snug text-neutral-800 group-hover:text-[#0645ad]">
+                      <div className="mt-0.5 line-clamp-2 font-wiki-serif text-[12.5px] font-semibold leading-snug text-neutral-800 group-hover:text-[#0645ad]">
                         {n.title}
                       </div>
                     </button>
@@ -782,48 +746,47 @@ export function PathwayAtlasHero({
                       width: pn.w,
                       minHeight: pn.h,
                     }}
-                    className="group absolute z-10 flex flex-col justify-between rounded-[4px] border border-neutral-300 border-l-[3px] border-l-[#0645ad] bg-white px-3 py-2 text-left shadow-[2px_2px_0px_rgba(6,69,173,0.06)] transition hover:translate-x-0.5 hover:border-neutral-950"
+                    className="group absolute z-10 flex flex-col justify-between rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-left shadow-2xs transition hover:translate-x-0.5 hover:border-[#0645ad] hover:shadow-md"
                   >
-                    <div className="flex items-center justify-between text-[10px] text-neutral-500">
-                      <span className="font-semibold text-[#0645ad]">
+                    <div className="flex items-center justify-between text-[10px] text-neutral-400">
+                      <span className="font-medium text-[#0645ad]">
                         Unlocks · Lv.{n.difficulty}
                       </span>
-                      <ArrowRight className="h-3 w-3 text-neutral-400 transition group-hover:translate-x-0.5 group-hover:text-neutral-900" />
+                      <ArrowRight className="h-3 w-3 text-neutral-300 transition group-hover:translate-x-0.5 group-hover:text-[#0645ad]" />
                     </div>
-                    <div className="mt-0.5 line-clamp-2 font-wiki-serif text-[12.5px] font-bold leading-snug text-neutral-950 group-hover:text-[#0645ad]">
+                    <div className="mt-1 line-clamp-2 font-wiki-serif text-[13px] font-semibold leading-snug text-neutral-900 group-hover:text-[#0645ad]">
                       {n.title}
                     </div>
-                    <div className="mt-1 text-[10px] text-neutral-500">
+                    <div className="mt-1 text-[10px] text-neutral-400">
                       {n.unlock_count > 0
-                        ? `Leads to ${n.unlock_count} deeper →`
-                        : "Frontier research leaf"}
+                        ? `${n.unlock_count} deeper ${n.unlock_count === 1 ? "topic" : "topics"} →`
+                        : "Frontier leaf"}
                     </div>
                   </button>
                 );
               })}
 
-              {/* Right Frontier Horizon Card when Spotlight is a true frontier leaf */}
               {windowData.unlocks.length === 0 && focusNode && (
                 <div
                   style={{
-                    left: focusCenterX + FOCUS_W / 2 + 36,
-                    top: CENTER_Y - 54,
-                    width: 170,
+                    left: focusCenterX + FOCUS_W / 2 + 34,
+                    top: CENTER_Y - 52,
+                    width: 164,
                   }}
-                  className="absolute z-10 rounded-[4px] border border-dashed border-neutral-300 bg-white/90 p-3 text-center"
+                  className="absolute z-10 rounded-xl border border-dashed border-neutral-300 bg-white/85 p-3.5 text-center"
                 >
                   <Sparkles className="mx-auto h-4 w-4 text-[#0645ad]" />
-                  <div className="mt-1 text-[11px] font-bold text-neutral-800">
-                    Frontier Horizon
+                  <div className="mt-1 text-[11px] font-semibold text-neutral-800">
+                    Frontier Edge
                   </div>
-                  <p className="mt-0.5 text-[10px] leading-snug text-neutral-500">
-                    Current edge of the DAG.
+                  <p className="mt-0.5 text-[10px] text-neutral-500">
+                    Research horizon of the DAG.
                   </p>
                   <button
                     onClick={() => onOpenBacktrack("")}
-                    className="mt-2 rounded border border-neutral-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#0645ad] hover:border-[#0645ad]"
+                    className="mt-2 rounded-full border border-neutral-200 bg-white px-2.5 py-0.5 text-[10px] font-medium text-[#0645ad] hover:border-[#0645ad]"
                   >
-                    + Extend Frontier
+                    + Extend frontier
                   </button>
                 </div>
               )}
@@ -832,27 +795,25 @@ export function PathwayAtlasHero({
         </div>
       </div>
 
-      {/* Bottom Caption & Exploration Trail Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200 bg-[#f8f9fa] px-4 py-2 text-[11px]">
-        <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto text-neutral-600">
+      {/* Subtle Trail & Rationale Footer */}
+      <div className="flex items-center justify-between gap-3 border-t border-neutral-100 bg-white px-5 py-2 text-[11px] text-neutral-500">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
           {hoveredRationale ? (
-            <span className="truncate font-medium text-neutral-900">
-              {hoveredRationale}
-            </span>
+            <span className="truncate text-neutral-700">{hoveredRationale}</span>
           ) : (
             <>
-              <span className="shrink-0 font-semibold uppercase tracking-wider text-neutral-500">
-                Trail:
+              <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                Trail
               </span>
               {trail.map((item, idx) => (
-                <span key={`${item.id}-${idx}`} className="inline-flex shrink-0 items-center gap-1">
-                  {idx > 0 && <span className="text-neutral-400">→</span>}
+                <span key={`${item.id}-${idx}`} className="inline-flex shrink-0 items-center gap-1.5">
+                  {idx > 0 && <span className="text-neutral-300">/</span>}
                   <button
                     onClick={() => void pivotToNode(item.id, false)}
                     className={
                       idx === trail.length - 1
-                        ? "font-bold text-neutral-950"
-                        : "text-[#0645ad] hover:underline"
+                        ? "font-semibold text-neutral-900"
+                        : "text-neutral-500 hover:text-[#0645ad]"
                     }
                   >
                     {item.title}
@@ -862,9 +823,9 @@ export function PathwayAtlasHero({
             </>
           )}
         </div>
-        <div className="shrink-0 text-[10px] text-neutral-500">
-          Click any prerequisite or unlock card to walk infinitely across the DAG
-        </div>
+        <span className="hidden md:inline shrink-0 text-[11px] text-neutral-400">
+          Click any node to walk backward or forward
+        </span>
       </div>
     </div>
   );

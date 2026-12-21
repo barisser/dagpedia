@@ -27,7 +27,14 @@ function replaceSymbols(text: string): string {
     .replace(/\bsigma\b/g, "σ")
     .replace(/\bmu\b/g, "μ")
     .replace(/\bnu\b/g, "ν")
-    .replace(/\bepsilon\b/g, "ε");
+    .replace(/\bepsilon\b/g, "ε")
+    .replace(/\bhbar\b/g, "ℏ")
+    .replace(/\bpsi\b/g, "ψ")
+    .replace(/\bphi\b/g, "φ")
+    .replace(/\bdelta\b/g, "δ")
+    .replace(/\bDelta\b/g, "Δ")
+    .replace(/\|([A-Za-zψφ0-9]+)\>/g, "|$1⟩")
+    .replace(/i\*ℏ/g, "iℏ");
 }
 
 // Matches base_{sub}, base_sub (1-2 chars), base^{sup}, or base^sup (1 char)

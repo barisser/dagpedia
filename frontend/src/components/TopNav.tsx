@@ -1,18 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Activity,
-  BookOpen,
   Check,
   ChevronDown,
-  Compass,
   DatabaseZap,
   FileUp,
   GraduationCap,
-  LogIn,
   LogOut,
-  Network,
   Plus,
-  Route,
   Search,
   Share2,
   Wrench,
@@ -116,44 +110,36 @@ export function TopNav({
   const navItems: Array<{
     id: Exclude<AppSection, "article">;
     label: string;
-    icon: typeof Compass;
     badge?: number;
   }> = [
-    { id: "explore", label: "Explore", icon: Compass },
-    { id: "paths", label: "Paths", icon: Route },
-    { id: "graph", label: "Graph", icon: Network },
+    { id: "explore", label: "Explore" },
+    { id: "paths", label: "Paths" },
+    { id: "graph", label: "Atlas Graph" },
     {
       id: "pipeline",
       label: "Pipeline",
-      icon: Activity,
       badge: unsatisfiedCount > 0 ? unsatisfiedCount : undefined,
     },
   ];
 
   return (
-    <header className="z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-neutral-300 bg-white px-4">
-      {/* Left: Academic Wordmark + Clean Primary Tabs */}
-      <div className="flex items-center gap-4 shrink-0">
+    <header className="z-30 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-neutral-200/90 bg-white/95 px-5 backdrop-blur-xs">
+      {/* Left: Clean Wordmark + Quiet Editorial Nav Links */}
+      <div className="flex items-center gap-7 shrink-0">
         <button
           onClick={() => onNavigateSection("explore")}
-          className="flex items-center gap-2.5 text-left group"
+          className="flex items-baseline gap-2 text-left group"
         >
-          <div className="flex h-8 w-8 items-center justify-center rounded border border-neutral-900 bg-neutral-900 text-white">
-            <BookOpen className="h-4 w-4" />
-          </div>
-          <div className="leading-tight">
-            <div className="font-wiki-serif text-lg font-bold tracking-tight text-neutral-950 group-hover:underline">
-              DAGpedia
-            </div>
-            <div className="hidden sm:block text-[10px] uppercase tracking-widest text-neutral-500">
-              Encyclopedia &amp; Study DAG
-            </div>
-          </div>
+          <span className="font-wiki-serif text-[21px] font-bold tracking-tight text-neutral-950">
+            DAGpedia
+          </span>
+          <span className="hidden lg:inline text-[11px] font-medium text-neutral-400">
+            Knowledge Atlas
+          </span>
         </button>
 
-        <nav className="hidden md:flex items-center gap-0.5 rounded border border-neutral-200 bg-[#f8f9fa] p-0.5">
+        <nav className="hidden md:flex h-14 items-center gap-5">
           {navItems.map((item) => {
-            const Icon = item.icon;
             const active =
               activeSection === item.id ||
               (activeSection === "article" && item.id === "explore");
@@ -161,24 +147,20 @@ export function TopNav({
               <button
                 key={item.id}
                 onClick={() => onNavigateSection(item.id)}
-                className={`inline-flex items-center gap-1.5 rounded-[3px] px-2.5 py-1 text-xs font-medium transition ${
+                className={`relative flex h-full items-center gap-1.5 text-[13px] font-medium transition ${
                   active
-                    ? "bg-neutral-900 text-white shadow-2xs"
-                    : "text-neutral-700 hover:bg-neutral-200/70 hover:text-neutral-950"
+                    ? "text-neutral-950"
+                    : "text-neutral-500 hover:text-neutral-900"
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
                 <span>{item.label}</span>
                 {item.badge !== undefined && (
-                  <span
-                    className={`ml-0.5 rounded-full px-1.5 py-0 text-[10px] font-bold ${
-                      active
-                        ? "bg-amber-400 text-neutral-950"
-                        : "bg-amber-100 text-amber-900"
-                    }`}
-                  >
+                  <span className="rounded-full bg-amber-100 px-1.5 py-0 text-[10px] font-semibold text-amber-900">
                     {item.badge}
                   </span>
+                )}
+                {active && (
+                  <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-neutral-950" />
                 )}
               </button>
             );
@@ -186,17 +168,17 @@ export function TopNav({
         </nav>
       </div>
 
-      {/* Center: Universal Search */}
-      <div ref={boxRef} className="relative flex-1 max-w-lg">
+      {/* Center: Quiet Inline Search */}
+      <div ref={boxRef} className="relative flex-1 max-w-sm">
         <div className="relative flex items-center">
-          <Search className="pointer-events-none absolute left-3 h-4 w-4 text-neutral-500" />
+          <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-neutral-400" />
           <input
             type="text"
             value={query}
             onFocus={() => query.trim().length > 0 && setOpen(true)}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search topics..."
-            className="w-full rounded border border-neutral-300 bg-[#f8f9fa] py-1.5 pl-9 pr-8 text-sm text-neutral-900 placeholder:text-neutral-500 focus:border-neutral-900 focus:bg-white focus:outline-none"
+            placeholder="Search articles..."
+            className="w-full rounded-full border border-neutral-200 bg-[#f7f7f5] py-1.5 pl-8 pr-7 text-xs text-neutral-900 placeholder:text-neutral-400 transition focus:border-neutral-400 focus:bg-white focus:outline-none"
           />
           {query && (
             <button
@@ -205,24 +187,19 @@ export function TopNav({
                 setResults([]);
                 setOpen(false);
               }}
-              className="absolute right-2 rounded p-1 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
+              className="absolute right-2 rounded-full p-0.5 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-900"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-3 w-3" />
             </button>
           )}
         </div>
 
         {open && query.trim().length >= 2 && (
-          <div className="absolute left-0 right-0 top-10 z-50 max-h-96 overflow-y-auto rounded border border-neutral-300 bg-white shadow-lg divide-y divide-neutral-200">
-            {results.length > 0 && (
-              <div className="bg-[#f8f9fa] px-3 py-1.5 text-[11px] font-medium text-neutral-600">
-                Topics in DAGpedia
-              </div>
-            )}
+          <div className="absolute left-0 right-0 top-10 z-50 max-h-96 overflow-y-auto rounded-lg border border-neutral-200 bg-white shadow-xl divide-y divide-neutral-100">
             {results.map((r) => (
               <div
                 key={r.node.id}
-                className="flex items-start justify-between gap-3 px-3 py-2 hover:bg-[#f8f9fa]"
+                className="flex items-start justify-between gap-3 px-3.5 py-2.5 hover:bg-[#fafaf8]"
               >
                 <button
                   onClick={() => {
@@ -232,36 +209,23 @@ export function TopNav({
                   }}
                   className="min-w-0 flex-1 text-left"
                 >
-                  <div className="font-wiki-serif text-sm font-bold text-[#0645ad] hover:underline">
+                  <div className="font-wiki-serif text-sm font-semibold text-neutral-950 hover:text-[#0645ad]">
                     {r.node.title}
                   </div>
-                  <div className="mt-0.5 line-clamp-1 text-xs text-neutral-600">
-                    {r.node.summary}
-                  </div>
                   <div className="mt-0.5 text-[11px] text-neutral-500">
-                    {r.node.domain} · Lv.{r.node.difficulty} · ~{r.node.estimated_hours}h
+                    {r.node.domain} · Level {r.node.difficulty}
                   </div>
                 </button>
                 <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
-                  <button
-                    onClick={() => {
-                      onOpenConceptPage(r.node.id);
-                      setOpen(false);
-                      setQuery("");
-                    }}
-                    className="rounded border border-neutral-900 bg-neutral-900 px-2 py-1 text-[11px] font-medium text-white hover:bg-neutral-700"
-                  >
-                    Read
-                  </button>
                   <button
                     onClick={() => {
                       onSelectSearchTarget(r.node.id);
                       setOpen(false);
                       setQuery("");
                     }}
-                    className="rounded border border-neutral-300 bg-white px-2 py-1 text-[11px] font-medium text-neutral-800 hover:bg-neutral-100"
+                    className="rounded-md px-2 py-1 text-[11px] font-medium text-[#0645ad] hover:bg-blue-50"
                   >
-                    Study Path
+                    Path
                   </button>
                 </div>
               </div>
@@ -273,71 +237,57 @@ export function TopNav({
                 setQuery("");
                 onOpenBacktrack(kw);
               }}
-              className="flex w-full items-center justify-between gap-2 bg-[#f8f9fa] px-3 py-2.5 text-left text-xs font-medium text-neutral-900 hover:bg-blue-50/70"
+              className="flex w-full items-center justify-between gap-2 bg-[#fafaf8] px-3.5 py-2.5 text-left text-xs font-medium text-[#0645ad] hover:bg-blue-50/60"
             >
-              <span className="flex min-w-0 items-center gap-1.5">
-                <Plus className="h-3.5 w-3.5 shrink-0 text-[#0645ad]" />
-                <span className="truncate">
-                  Add <strong className="font-wiki-serif">&ldquo;{query.trim()}&rdquo;</strong> &amp; backtrack prerequisites
-                </span>
+              <span className="truncate">
+                Add &ldquo;{query.trim()}&rdquo; &amp; backtrack prerequisites
               </span>
-              <span className="shrink-0 text-[11px] font-semibold text-[#0645ad]">
-                AI Backtrack →
-              </span>
+              <span className="shrink-0">→</span>
             </button>
           </div>
         )}
       </div>
 
-      {/* Right: Compact Mastery Summary, Assess, Contribute Dropdown & Account */}
-      <div className="flex items-center gap-2 shrink-0">
-        {profile && (
-          <div
-            title={`${profile.stats.known} known, ${profile.stats.familiar} familiar, ${profile.stats.unknown} unknown, ${profile.stats.frontier_count} ready on your frontier`}
-            className="hidden xl:flex items-center gap-2 rounded border border-neutral-200 bg-[#f8f9fa] px-2.5 py-1 text-xs text-neutral-700"
-          >
-            <span className="font-semibold text-emerald-800">
-              {profile.stats.known} known
-            </span>
-            <span className="text-neutral-300">·</span>
-            <span className="font-semibold text-[#0645ad]">
-              {profile.stats.frontier_count} frontier
-            </span>
-          </div>
+      {/* Right: Quiet Utilities */}
+      <div className="flex items-center gap-3 shrink-0 text-xs">
+        {profile && profile.stats.known > 0 && (
+          <span className="hidden xl:inline text-[12px] text-neutral-500 tabular-nums">
+            <strong className="font-semibold text-emerald-700">{profile.stats.known}</strong> mastered
+          </span>
         )}
 
         <button
           onClick={onOpenDiagnostic}
-          className="inline-flex items-center gap-1.5 rounded border border-neutral-300 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-800 transition hover:border-neutral-800 hover:bg-[#f8f9fa]"
+          className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950"
         >
           <GraduationCap className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Assess</span>
+          <span>Calibrate</span>
         </button>
 
-        {/* Contribute & Tools Dropdown */}
+        {/* Contribute Dropdown */}
         <div ref={contributeRef} className="relative">
           <button
             onClick={() => setContributeOpen((prev) => !prev)}
-            className="inline-flex items-center gap-1 rounded border border-neutral-900 bg-neutral-900 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-neutral-700"
+            className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 transition hover:border-neutral-400 hover:bg-[#fafaf8]"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Contribute</span>
-            <ChevronDown className="h-3 w-3 opacity-80" />
+            <span className="hidden sm:inline">Add</span>
+            <ChevronDown className="h-3 w-3 text-neutral-400" />
           </button>
 
           {contributeOpen && (
-            <div className="absolute right-0 top-10 z-50 w-60 rounded border border-neutral-300 bg-white py-1 shadow-lg">
+            <div className="absolute right-0 top-10 z-50 w-60 rounded-lg border border-neutral-200 bg-white py-1.5 shadow-xl">
               <button
                 onClick={() => {
                   setContributeOpen(false);
                   onOpenBacktrack("");
                 }}
-                className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-xs text-neutral-800 hover:bg-[#f8f9fa]"
+                className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs text-neutral-800 hover:bg-[#fafaf8]"
               >
                 <Plus className="h-3.5 w-3.5 text-[#0645ad]" />
                 <div>
                   <div className="font-semibold text-neutral-900">Add Concept</div>
-                  <div className="text-[11px] text-neutral-500">Extract &amp; backtrack prerequisites</div>
+                  <div className="text-[11px] text-neutral-500">Backtrack prerequisites with AI</div>
                 </div>
               </button>
               <button
@@ -345,12 +295,12 @@ export function TopNav({
                   setContributeOpen(false);
                   onOpenManuscript();
                 }}
-                className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-xs text-neutral-800 hover:bg-[#f8f9fa]"
+                className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs text-neutral-800 hover:bg-[#fafaf8]"
               >
                 <FileUp className="h-3.5 w-3.5 text-[#0645ad]" />
                 <div>
-                  <div className="font-semibold text-neutral-900">Ingest Paper PDF</div>
-                  <div className="text-[11px] text-neutral-500">Decompose arXiv PDF into concepts</div>
+                  <div className="font-semibold text-neutral-900">Import Paper PDF</div>
+                  <div className="text-[11px] text-neutral-500">Extract concepts from a manuscript</div>
                 </div>
               </button>
               <button
@@ -358,7 +308,7 @@ export function TopNav({
                   setContributeOpen(false);
                   onOpenResolver();
                 }}
-                className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-xs text-neutral-800 hover:bg-[#f8f9fa]"
+                className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs text-neutral-800 hover:bg-[#fafaf8]"
               >
                 <Wrench className="h-3.5 w-3.5 text-amber-700" />
                 <div>
@@ -373,41 +323,39 @@ export function TopNav({
                   setContributeOpen(false);
                   onOpenIngestion();
                 }}
-                className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-xs text-neutral-800 hover:bg-[#f8f9fa]"
+                className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs text-neutral-800 hover:bg-[#fafaf8]"
               >
-                <DatabaseZap className="h-3.5 w-3.5 text-neutral-700" />
+                <DatabaseZap className="h-3.5 w-3.5 text-neutral-600" />
                 <div>
                   <div className="font-semibold text-neutral-900">Bulk JSON Import</div>
-                  <div className="text-[11px] text-neutral-500">Batch import nodes and edges</div>
+                  <div className="text-[11px] text-neutral-500">Batch import structured nodes</div>
                 </div>
               </button>
-              <div className="my-1 border-t border-neutral-200" />
+              <div className="my-1 border-t border-neutral-100" />
               <button
                 onClick={() => {
                   void handleCopyShare();
                 }}
-                className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-xs text-neutral-800 hover:bg-[#f8f9fa]"
+                className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs text-neutral-700 hover:bg-[#fafaf8]"
               >
                 {copied ? (
                   <Check className="h-3.5 w-3.5 text-emerald-700" />
                 ) : (
-                  <Share2 className="h-3.5 w-3.5 text-neutral-600" />
+                  <Share2 className="h-3.5 w-3.5 text-neutral-500" />
                 )}
-                <span className="font-medium">
-                  {copied ? "Profile link copied!" : "Copy shareable progress link"}
-                </span>
+                <span>{copied ? "Progress link copied" : "Share progress link"}</span>
               </button>
             </div>
           )}
         </div>
 
-        {/* Auth: Sign in / Account Menu */}
+        {/* Auth */}
         {user ? (
           <div ref={userMenuRef} className="relative">
             <button
               onClick={() => setUserMenuOpen((prev) => !prev)}
               title={`Signed in as ${user.email}`}
-              className="inline-flex items-center gap-1.5 rounded border border-neutral-300 bg-white px-2 py-1 text-xs font-medium text-neutral-800 transition hover:bg-[#f8f9fa]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white p-1 pr-2.5 text-xs font-medium text-neutral-800 transition hover:border-neutral-400"
             >
               {user.avatar_url ? (
                 <img
@@ -421,20 +369,16 @@ export function TopNav({
                   {user.name.charAt(0).toUpperCase()}
                 </span>
               )}
-              <span className="hidden lg:inline max-w-[100px] truncate">{user.name}</span>
+              <span className="hidden lg:inline max-w-[96px] truncate">{user.name}</span>
             </button>
 
             {userMenuOpen && (
-              <div className="absolute right-0 top-10 z-50 w-60 rounded border border-neutral-300 bg-white shadow-lg">
-                <div className="border-b border-neutral-200 px-3 py-2.5">
+              <div className="absolute right-0 top-10 z-50 w-56 rounded-lg border border-neutral-200 bg-white shadow-xl">
+                <div className="border-b border-neutral-100 px-3.5 py-2.5">
                   <div className="truncate text-xs font-semibold text-neutral-900">
                     {user.name}
                   </div>
                   <div className="truncate text-[11px] text-neutral-500">{user.email}</div>
-                  <div className="mt-1 inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800">
-                    <Check className="h-3 w-3" />
-                    Progress saved to account
-                  </div>
                 </div>
                 <div className="p-1">
                   <button
@@ -442,7 +386,7 @@ export function TopNav({
                       setUserMenuOpen(false);
                       void onLogout();
                     }}
-                    className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs font-medium text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950"
+                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950"
                   >
                     <LogOut className="h-3.5 w-3.5" />
                     Sign out
@@ -454,10 +398,9 @@ export function TopNav({
         ) : (
           <button
             onClick={onOpenAuth}
-            className="inline-flex items-center gap-1.5 rounded border border-[#0645ad] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0645ad] transition hover:bg-blue-50"
+            className="rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-neutral-700"
           >
-            <LogIn className="h-3.5 w-3.5" />
-            <span>Sign in</span>
+            Sign in
           </button>
         )}
       </div>
