@@ -11,6 +11,7 @@ import {
   Target,
 } from "lucide-react";
 import { KnowledgeGraph } from "./KnowledgeGraph";
+import { FormattedNotation } from "../lib/formatNotation";
 import type {
   ConceptEdge,
   ConceptNode,
@@ -169,7 +170,7 @@ export function PathStudioView({
                     {n.title}
                   </div>
                   <p className="mt-1 line-clamp-2 text-xs text-neutral-600">
-                    {n.summary}
+                    <FormattedNotation text={n.summary} />
                   </p>
                 </div>
                 <div className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[#0645ad]">
@@ -314,7 +315,7 @@ export function PathStudioView({
                                 {step.node.title}
                               </button>
                               <p className="mt-0.5 text-xs leading-relaxed text-neutral-600">
-                                {step.node.summary}
+                                <FormattedNotation text={step.node.summary} />
                               </p>
                               <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-neutral-500">
                                 <span>{step.node.domain}</span>

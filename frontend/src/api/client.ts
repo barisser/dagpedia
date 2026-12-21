@@ -14,6 +14,7 @@ import type {
   LearningPath,
   ManuscriptIngestResult,
   MasteryStatus,
+  PathwayWindow,
   PipelineRun,
   PipelineSource,
   PipelineStatus,
@@ -128,6 +129,25 @@ export const api = {
 
   getNode: (nodeId: string) =>
     request<ConceptNode>(`/api/nodes/${encodeURIComponent(nodeId)}`),
+
+  getNodePathway: (nodeId: string, spineLen = 4) =>
+    request<PathwayWindow>(
+      `/api/nodes/${encodeURIComponent(nodeId)}/pathway?spine_len=${spineLen}`
+    ),
+
+  getRandomSpotlight: (opts?: {
+    domain?: string;
+    minDifficulty?: number;
+    exclude?: string[];
+    spineLen?: number;
+  }) => {
+    const params = new URLSearchParams();
+    if (opts?.domain) params.set("domain", opts.domain);
+    if (opts?.minDifficulty) params.set("min_difficulty", String(opts.minDifficulty));
+    if (opts?.exclude?.length) params.set("exclude", opts.exclude.join(","));
+    params.set("spine_len", String(opts?.spineLen ?? 4));
+    return request<PathwayWindow>(`/api/nodes/random/spotlight?${params.toString()}`);
+  },
 
   enrichNode: (
     nodeId: string,

@@ -195,7 +195,7 @@ export function TopNav({
             value={query}
             onFocus={() => query.trim().length > 0 && setOpen(true)}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search topics or papers..."
+            placeholder="Search topics..."
             className="w-full rounded border border-neutral-300 bg-[#f8f9fa] py-1.5 pl-9 pr-8 text-sm text-neutral-900 placeholder:text-neutral-500 focus:border-neutral-900 focus:bg-white focus:outline-none"
           />
           {query && (

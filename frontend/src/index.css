@@ -10,12 +10,27 @@ body,
   padding: 0;
   overflow: hidden;
   background: #ffffff;
-  color: #202122;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+  color: #1c1e21;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 .font-wiki-serif {
-  font-family: "Linux Libertine", "Georgia", "Times New Roman", Times, serif;
+  font-family: "Source Serif 4", "Linux Libertine", "Georgia", "Times New Roman", Times, serif;
+}
+
+.atlas-grid-bg {
+  background-color: #fbfbf9;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(23, 23, 23, 0.085) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+.atlas-fade-left {
+  background: linear-gradient(90deg, #fbfbf9 0%, rgba(251, 251, 249, 0) 100%);
+}
+
+.atlas-fade-right {
+  background: linear-gradient(270deg, #fbfbf9 0%, rgba(251, 251, 249, 0) 100%);
 }
 
 .wiki-link {

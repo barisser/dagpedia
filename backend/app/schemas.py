@@ -400,3 +400,30 @@ class PipelineStatusOut(BaseModel):
     active_sources_count: int
     total_sources_count: int
     recent_runs: list[PipelineRunOut] = Field(default_factory=list)
+
+
+class PathwayNodeSummary(BaseModel):
+    id: str
+    title: str
+    domain: str
+    subdomain: str
+    summary: str
+    difficulty: int
+    estimated_hours: float
+    is_frontier: bool
+    depth: int
+    prereq_count: int
+    unlock_count: int
+    rationale: str | None = None
+
+
+class PathwayWindowOut(BaseModel):
+    focus: PathwayNodeSummary
+    spine: list[PathwayNodeSummary] = Field(default_factory=list)
+    hidden_earlier_steps: int = 0
+    side_prereqs: list[PathwayNodeSummary] = Field(default_factory=list)
+    unlocks: list[PathwayNodeSummary] = Field(default_factory=list)
+    alternate_branches: dict[str, list[PathwayNodeSummary]] = Field(default_factory=dict)
+    total_ancestors: int = 0
+    total_descendants: int = 0
+    estimated_cone_hours: float = 0.0

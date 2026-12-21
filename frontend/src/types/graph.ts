@@ -324,3 +324,30 @@ export interface PipelineStatus {
   total_sources_count: number;
   recent_runs: PipelineRun[];
 }
+
+export interface PathwayNodeSummary {
+  id: string;
+  title: string;
+  domain: string;
+  subdomain: string;
+  summary: string;
+  difficulty: number;
+  estimated_hours: number;
+  is_frontier: boolean;
+  depth: number;
+  prereq_count: number;
+  unlock_count: number;
+  rationale?: string | null;
+}
+
+export interface PathwayWindow {
+  focus: PathwayNodeSummary;
+  spine: PathwayNodeSummary[];
+  hidden_earlier_steps: number;
+  side_prereqs: PathwayNodeSummary[];
+  unlocks: PathwayNodeSummary[];
+  alternate_branches: Record<string, PathwayNodeSummary[]>;
+  total_ancestors: number;
+  total_descendants: number;
+  estimated_cone_hours: number;
+}

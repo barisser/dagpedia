@@ -13,6 +13,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { api } from "../api/client";
+import { FormattedNotation } from "../lib/formatNotation";
+import { PathwayAtlasHero } from "./PathwayAtlasHero";
 import type {
   ClusterGraphPayload,
   ConceptEdge,
@@ -103,7 +105,6 @@ export function HomeView({
     return m;
   }, [edges]);
 
-  // Featured frontier paths with live readiness computed locally
   const featuredPaths = useMemo(() => {
     const chosen: ConceptNode[] = [];
     for (const id of FEATURED_TARGET_IDS) {
@@ -146,7 +147,6 @@ export function HomeView({
     });
   }, [nodeMap, nodes, prereqsByNode, mastery]);
 
-  // User's immediate Knowledge Frontier ("Ready to Study Now")
   const frontierNodes = useMemo(() => {
     const ids = profile?.frontier_ids ?? [];
     const list = ids
@@ -160,7 +160,6 @@ export function HomeView({
       .slice(0, 8);
   }, [profile?.frontier_ids, nodeMap, nodes]);
 
-  // Live instant filter results for the Hero search input
   const heroMatches = useMemo(() => {
     const q = heroQuery.trim().toLowerCase();
     if (q.length < 2) return [];
@@ -175,7 +174,6 @@ export function HomeView({
       .slice(0, 6);
   }, [heroQuery, nodes]);
 
-  // Browse directory by domain (quick encyclopedia table)
   const directoryNodes = useMemo(() => {
     const filtered =
       selectedDomain === "All"
@@ -188,152 +186,141 @@ export function HomeView({
 
   const totalKnown = profile?.stats.known ?? 0;
   const totalConcepts = nodes.length;
-  const overallPct =
-    totalConcepts > 0 ? Math.round((totalKnown / totalConcepts) * 100) : 0;
 
   return (
     <div className="flex-1 overflow-y-auto bg-white">
-      {/* Masthead / Editorial Hero */}
-      <section className="border-b border-neutral-200 bg-[#f8f9fa]">
-        <div className="mx-auto max-w-6xl px-6 py-10 sm:px-10">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+      {/* Editorial Hero + Stylized Infinite-Scale DAG Pathway Atlas */}
+      <section className="border-b border-neutral-200 bg-gradient-to-b from-[#fafaf8] to-white">
+        <div className="mx-auto max-w-6xl px-6 pt-8 pb-9 sm:px-10">
+          {/* Clean Top Masthead Row */}
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-700">
-                <BookOpen className="h-3 w-3 text-[#0645ad]" />
-                {totalConcepts} Atomic Articles · {edges.length} Prerequisite Links
+              <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-500">
+                <BookOpen className="h-3.5 w-3.5 text-[#0645ad]" />
+                <span>
+                  {totalConcepts} Atomic Articles · {edges.length} Verified Prerequisite Links
+                </span>
               </div>
-              <h1 className="mt-3 font-wiki-serif text-3xl font-normal tracking-tight text-neutral-950 sm:text-4xl">
-                Read any frontier topic with the exact path to understand it.
+              <h1 className="mt-2 font-wiki-serif text-3xl font-semibold tracking-tight text-neutral-950 sm:text-[40px] sm:leading-[1.12]">
+                An encyclopedia connected by prerequisite paths.
               </h1>
               <p className="mt-2.5 text-[15px] leading-relaxed text-neutral-600">
-                Every article on DAGpedia assumes only its immediate prerequisites.
-                Pick a research concept, calibrate what you know, and study step-by-step
-                from your personal knowledge frontier.
+                Walk any branch of human knowledge backwards to its foundations or forward
+                into frontier research. Every topic page assumes only its direct prerequisites.
               </p>
+            </div>
 
-              {/* Hero Goal Search */}
-              <div className="relative mt-5 max-w-xl">
-                <div className="relative flex items-center">
-                  <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-neutral-500" />
-                  <input
-                    type="text"
-                    value={heroQuery}
-                    onChange={(e) => setHeroQuery(e.target.value)}
-                    placeholder="What do you want to understand? (e.g., Bivariate Bicycle Codes, FLRW, GRPO...)"
-                    className="w-full rounded border-2 border-neutral-900 bg-white py-2.5 pl-10 pr-4 text-sm text-neutral-950 placeholder:text-neutral-500 shadow-[2px_2px_0px_rgba(23,23,23,0.1)] focus:outline-none"
-                  />
-                </div>
-
+            {/* Compact Search & Frontier Calibration Strip */}
+            <div className="flex w-full flex-col gap-2.5 lg:w-[370px] shrink-0">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-neutral-400" />
+                <input
+                  type="text"
+                  value={heroQuery}
+                  onChange={(e) => setHeroQuery(e.target.value)}
+                  placeholder="Jump to any topic or research goal..."
+                  className="w-full rounded-[5px] border border-neutral-400 bg-white py-2 pl-9 pr-3 text-sm text-neutral-950 placeholder:text-neutral-400 shadow-2xs focus:border-neutral-950 focus:outline-none"
+                />
                 {heroQuery.trim().length >= 2 && (
-                  <div className="absolute left-0 right-0 top-12 z-30 rounded border border-neutral-300 bg-white shadow-xl divide-y divide-neutral-200">
+                  <div className="absolute left-0 right-0 top-11 z-40 rounded border border-neutral-300 bg-white shadow-xl divide-y divide-neutral-200">
                     {heroMatches.map((m) => (
                       <div
                         key={m.id}
-                        className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-[#f8f9fa]"
+                        className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-[#f8f9fa]"
                       >
                         <button
                           onClick={() => onOpenArticle(m.id, m.id)}
                           className="min-w-0 flex-1 text-left"
                         >
-                          <div className="font-wiki-serif text-sm font-bold text-[#0645ad] hover:underline">
+                          <div className="truncate font-wiki-serif text-sm font-bold text-[#0645ad] hover:underline">
                             {m.title}
                           </div>
-                          <div className="line-clamp-1 text-xs text-neutral-600">
-                            {m.summary}
+                          <div className="truncate text-[11px] text-neutral-500">
+                            {m.domain} · Lv.{m.difficulty}
                           </div>
                         </button>
-                        <div className="flex shrink-0 items-center gap-1.5">
+                        <div className="flex shrink-0 items-center gap-1">
                           <button
                             onClick={() => onOpenArticle(m.id, m.id)}
-                            className="rounded border border-neutral-900 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-neutral-700"
+                            className="rounded border border-neutral-900 bg-neutral-900 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-neutral-700"
                           >
-                            Read Article
+                            Read
                           </button>
                           <button
                             onClick={() => onStartGuidedPath(m.id)}
-                            className="rounded border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-800 hover:bg-neutral-100"
+                            className="rounded border border-neutral-300 bg-white px-2 py-0.5 text-[11px] font-medium text-neutral-800 hover:bg-neutral-100"
                           >
-                            Study Path
+                            Path
                           </button>
                         </div>
                       </div>
                     ))}
                     <button
                       onClick={() => onOpenBacktrack(heroQuery.trim())}
-                      className="flex w-full items-center justify-between bg-[#f8f9fa] px-3.5 py-2.5 text-left text-xs font-medium text-[#0645ad] hover:bg-blue-50"
+                      className="flex w-full items-center justify-between bg-[#f8f9fa] px-3 py-2 text-left text-xs font-medium text-[#0645ad] hover:bg-blue-50"
                     >
-                      <span>
-                        Not in DAGpedia yet? Add &ldquo;{heroQuery.trim()}&rdquo; and backtrack prerequisites
+                      <span className="truncate">
+                        Add &ldquo;{heroQuery.trim()}&rdquo; &amp; backtrack
                       </span>
                       <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                     </button>
                   </div>
                 )}
               </div>
-            </div>
 
-            {/* Right: Personal Knowledge Snapshot Card */}
-            <div className="w-full lg:w-72 shrink-0 rounded border border-neutral-300 bg-white p-4">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold uppercase tracking-wider text-neutral-600">
-                  Your Knowledge Frontier
-                </span>
-                <span className="font-bold text-neutral-950">{overallPct}%</span>
-              </div>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-neutral-200">
-                <div
-                  className="h-full bg-emerald-700 transition-all duration-300"
-                  style={{ width: `${overallPct}%` }}
-                />
-              </div>
-              <div className="mt-2.5 grid grid-cols-3 gap-2 text-center text-xs">
-                <div className="rounded border border-neutral-200 bg-[#f8f9fa] py-1.5">
-                  <div className="font-bold text-emerald-800">{totalKnown}</div>
-                  <div className="text-[10px] text-neutral-500">Known</div>
+              <div className="flex items-center justify-between gap-2 rounded-[5px] border border-neutral-200 bg-white px-3 py-2 text-xs">
+                <div className="flex items-center gap-2 whitespace-nowrap">
+                  <span className="font-semibold text-emerald-800">
+                    {totalKnown}/{totalConcepts} known
+                  </span>
+                  <span className="text-neutral-300">·</span>
+                  <span className="font-semibold text-[#0645ad]">
+                    {profile?.stats.frontier_count ?? 0} ready
+                  </span>
                 </div>
-                <div className="rounded border border-neutral-200 bg-[#f8f9fa] py-1.5">
-                  <div className="font-bold text-amber-800">
-                    {profile?.stats.familiar ?? 0}
-                  </div>
-                  <div className="text-[10px] text-neutral-500">Familiar</div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    onClick={onOpenDiagnostic}
+                    className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-neutral-900 bg-neutral-900 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-neutral-700"
+                  >
+                    <GraduationCap className="h-3 w-3" /> Calibrate
+                  </button>
+                  <button
+                    onClick={onOpenGraph}
+                    className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-neutral-300 bg-white px-2 py-0.5 text-[11px] font-medium text-neutral-800 hover:bg-neutral-100"
+                  >
+                    <Network className="h-3 w-3" /> Full Map
+                  </button>
                 </div>
-                <div className="rounded border border-neutral-200 bg-[#f8f9fa] py-1.5">
-                  <div className="font-bold text-[#0645ad]">
-                    {profile?.stats.frontier_count ?? 0}
-                  </div>
-                  <div className="text-[10px] text-neutral-500">Ready Next</div>
-                </div>
-              </div>
-              <div className="mt-3 flex gap-2">
-                <button
-                  onClick={onOpenDiagnostic}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded border border-neutral-900 bg-neutral-900 py-1.5 text-xs font-medium text-white hover:bg-neutral-700"
-                >
-                  <GraduationCap className="h-3.5 w-3.5" /> Calibrate
-                </button>
-                <button
-                  onClick={onOpenGraph}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded border border-neutral-300 bg-white py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-100"
-                >
-                  <Network className="h-3.5 w-3.5" /> View DAG
-                </button>
               </div>
             </div>
+          </div>
+
+          {/* Centerpiece: Stylized Navigable Infinite-DAG Pathway Atlas */}
+          <div className="mt-7">
+            <PathwayAtlasHero
+              domains={domains}
+              mastery={mastery}
+              frontierIds={profile?.frontier_ids ?? []}
+              onOpenArticle={onOpenArticle}
+              onStartGuidedPath={onStartGuidedPath}
+              onOpenBacktrack={onOpenBacktrack}
+            />
           </div>
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl space-y-12 px-6 py-8 sm:px-10 pb-20">
-        {/* Section 1: Featured Frontier Learning Paths */}
+      <div className="mx-auto max-w-6xl space-y-14 px-6 py-10 sm:px-10 pb-24">
+        {/* Section 1: Guided Frontier Curricula */}
         <section>
-          <div className="flex flex-wrap items-end justify-between gap-2 border-b border-neutral-300 pb-2">
+          <div className="flex flex-wrap items-end justify-between gap-2 border-b border-neutral-200 pb-2.5">
             <div>
-              <h2 className="font-wiki-serif text-2xl font-normal text-neutral-950">
+              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0645ad]">
+                Curated Study Roadmaps
+              </div>
+              <h2 className="mt-0.5 font-wiki-serif text-2xl font-semibold text-neutral-950">
                 Guided Frontier Curricula
               </h2>
-              <p className="text-xs text-neutral-600">
-                Complete prerequisite-verified learning paths to landmark papers and modern theorems
-              </p>
             </div>
             <button
               onClick={() => onStartGuidedPath(featuredPaths[0]?.node.id || nodes[0]?.id)}
@@ -343,42 +330,42 @@ export function HomeView({
             </button>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {featuredPaths.map((fp) => (
               <div
                 key={fp.node.id}
-                className="flex flex-col justify-between rounded-[4px] border border-neutral-300 bg-white p-4 transition hover:border-neutral-900 hover:shadow-sm"
+                className="flex flex-col justify-between rounded-[5px] border border-neutral-200 bg-white p-4.5 transition hover:border-neutral-900 hover:shadow-[0_4px_12px_rgba(15,23,42,0.06)]"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 text-[11px] text-neutral-500">
-                    <span className="font-medium text-neutral-700">
+                    <span className="truncate font-medium text-neutral-700">
                       {fp.node.subdomain || fp.node.domain}
                     </span>
-                    <span className="rounded bg-neutral-100 px-1.5 py-0.5 font-semibold text-neutral-800">
+                    <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-800">
                       {fp.totalSteps} topics
                     </span>
                   </div>
                   <button
                     onClick={() => onOpenArticle(fp.node.id, fp.node.id)}
-                    className="mt-1.5 text-left font-wiki-serif text-lg font-bold leading-snug text-neutral-950 hover:text-[#0645ad] hover:underline"
+                    className="mt-2 text-left font-wiki-serif text-[18px] font-bold leading-snug text-neutral-950 hover:text-[#0645ad] hover:underline"
                   >
                     {fp.node.title}
                   </button>
                   <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-neutral-600">
-                    {fp.node.summary}
+                    <FormattedNotation text={fp.node.summary} />
                   </p>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-neutral-200">
+                <div className="mt-4 pt-3 border-t border-neutral-100">
                   <div className="flex items-center justify-between text-[11px] text-neutral-600">
                     <span>
                       <strong className="text-emerald-800">{fp.knownCount}</strong> / {fp.totalSteps} known
                     </span>
-                    <span className="inline-flex items-center gap-1">
+                    <span className="inline-flex items-center gap-1 text-neutral-500">
                       <Clock className="h-3 w-3" /> ~{fp.hoursRemaining}h left
                     </span>
                   </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-neutral-200">
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-neutral-100">
                     <div
                       className="h-full bg-emerald-700 transition-all"
                       style={{ width: `${fp.pct}%` }}
@@ -393,7 +380,7 @@ export function HomeView({
                     </button>
                     <button
                       onClick={() => onOpenArticle(fp.node.id, fp.node.id)}
-                      className="inline-flex items-center justify-center rounded border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-100"
+                      className="inline-flex items-center justify-center rounded border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 hover:border-neutral-900"
                     >
                       Article
                     </button>
@@ -404,47 +391,47 @@ export function HomeView({
           </div>
         </section>
 
-        {/* Section 2: Ready on Your Frontier (Next High-Quality Lessons) */}
+        {/* Section 2: Ready on Your Frontier */}
         <section>
-          <div className="flex flex-wrap items-end justify-between gap-2 border-b border-neutral-300 pb-2">
+          <div className="flex flex-wrap items-end justify-between gap-2 border-b border-neutral-200 pb-2.5">
             <div>
-              <h2 className="font-wiki-serif text-2xl font-normal text-neutral-950">
+              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0645ad]">
+                Personalized Next Steps
+              </div>
+              <h2 className="mt-0.5 font-wiki-serif text-2xl font-semibold text-neutral-950">
                 Recommended Next Lessons
               </h2>
-              <p className="text-xs text-neutral-600">
-                Articles at your exact knowledge frontier where every prerequisite is already satisfied
-              </p>
             </div>
             <button
               onClick={onOpenDiagnostic}
               className="inline-flex items-center gap-1 text-xs font-medium text-[#0645ad] hover:underline"
             >
-              Update what you know <ArrowRight className="h-3.5 w-3.5" />
+              Calibrate what you know <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
             {frontierNodes.map((n) => (
               <button
                 key={n.id}
                 onClick={() => onOpenArticle(n.id, n.id)}
-                className="group flex flex-col justify-between rounded-[4px] border border-neutral-300 border-l-4 border-l-[#0645ad] bg-white p-3.5 text-left transition hover:border-neutral-900 hover:bg-[#f8f9fa]"
+                className="group flex flex-col justify-between rounded-[5px] border border-neutral-200 border-l-[3px] border-l-[#0645ad] bg-white p-4 text-left transition hover:border-neutral-900 hover:bg-[#fafaf8]"
               >
                 <div>
                   <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
                     <span className="truncate">{n.domain}</span>
                     <span>Lv.{n.difficulty}</span>
                   </div>
-                  <div className="mt-1 font-wiki-serif text-sm font-bold leading-snug text-neutral-950 group-hover:text-[#0645ad]">
+                  <div className="mt-1 font-wiki-serif text-[15px] font-bold leading-snug text-neutral-950 group-hover:text-[#0645ad]">
                     {n.title}
                   </div>
-                  <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-neutral-600">
-                    {n.summary}
+                  <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-neutral-600">
+                    <FormattedNotation text={n.summary} />
                   </p>
                 </div>
-                <div className="mt-3 flex items-center justify-between text-[11px] font-medium text-[#0645ad]">
+                <div className="mt-3.5 flex items-center justify-between text-[11px] font-semibold text-[#0645ad]">
                   <span>Read lesson (~{n.estimated_hours}h)</span>
-                  <ArrowRight className="h-3 w-3 transition group-hover:translate-x-0.5" />
+                  <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
                 </div>
               </button>
             ))}
@@ -454,24 +441,24 @@ export function HomeView({
         {/* Section 3: Organic Knowledge Areas (Strict-DAG Leiden Index) */}
         {clustersPayload && clustersPayload.clusters.length > 0 && (
           <section>
-            <div className="flex flex-wrap items-end justify-between gap-2 border-b border-neutral-300 pb-2">
+            <div className="flex flex-wrap items-end justify-between gap-2 border-b border-neutral-200 pb-2.5">
               <div>
-                <h2 className="font-wiki-serif text-2xl font-normal text-neutral-950">
-                  Knowledge Areas
+                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0645ad]">
+                  Organic Strict-DAG Clustering
+                </div>
+                <h2 className="mt-0.5 font-wiki-serif text-2xl font-semibold text-neutral-950">
+                  Knowledge Areas ({clustersPayload.clusters.length})
                 </h2>
-                <p className="text-xs text-neutral-600">
-                  Organically discovered from prerequisite connections via Strict-DAG Leiden clustering (Foundations to Frontier)
-                </p>
               </div>
               <button
                 onClick={onOpenGraph}
                 className="inline-flex items-center gap-1 text-xs font-medium text-[#0645ad] hover:underline"
               >
-                <Layers className="h-3.5 w-3.5" /> Open Interactive Area Map
+                <Layers className="h-3.5 w-3.5" /> Explore Interactive Area Map
               </button>
             </div>
 
-            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               {clustersPayload.clusters.map((area) => {
                 const knownInArea = area.member_ids.filter(
                   (id) => mastery[id] === "known"
@@ -492,7 +479,7 @@ export function HomeView({
                 return (
                   <div
                     key={area.id}
-                    className="flex flex-col justify-between rounded-[4px] border border-neutral-300 bg-white p-4"
+                    className="flex flex-col justify-between rounded-[5px] border border-neutral-200 bg-white p-4 transition hover:border-neutral-400"
                   >
                     <div>
                       <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
@@ -512,21 +499,19 @@ export function HomeView({
                         {area.summary}
                       </p>
 
-                      {/* Mastery bar */}
                       <div className="mt-2.5 flex items-center gap-2 text-[11px] text-neutral-600">
-                        <div className="h-1 flex-1 overflow-hidden rounded-full bg-neutral-200">
+                        <div className="h-1 flex-1 overflow-hidden rounded-full bg-neutral-100">
                           <div
                             className="h-full bg-emerald-700"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
-                        <span>
+                        <span className="tabular-nums">
                           {knownInArea}/{area.node_count}
                         </span>
                       </div>
 
-                      {/* Direct Article Links */}
-                      <ul className="mt-3 space-y-1 border-t border-neutral-100 pt-2.5 text-xs">
+                      <ul className="mt-3 space-y-1.5 border-t border-neutral-100 pt-2.5 text-xs">
                         {shownMembers.map((cn) => {
                           const st = mastery[cn.id] || "unknown";
                           return (
@@ -563,7 +548,7 @@ export function HomeView({
                       >
                         {isExpanded
                           ? "Show fewer articles"
-                          : `Show all ${previewMembers.length} articles in this area →`}
+                          : `Show all ${previewMembers.length} articles →`}
                       </button>
                     )}
                   </div>
@@ -573,19 +558,19 @@ export function HomeView({
           </section>
         )}
 
-        {/* Section 4: Encyclopedia Index by Subject + Ongoing Pipeline Callout */}
+        {/* Section 4: Subject Index + Living Knowledge Pipeline */}
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-300 pb-2">
-              <h2 className="font-wiki-serif text-xl font-normal text-neutral-950">
-                Browse Articles by Subject
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 pb-2.5">
+              <h2 className="font-wiki-serif text-xl font-semibold text-neutral-950">
+                Encyclopedia Directory
               </h2>
               <div className="flex flex-wrap gap-1">
                 {["All", ...domains].map((d) => (
                   <button
                     key={d}
                     onClick={() => setSelectedDomain(d)}
-                    className={`rounded px-2 py-0.5 text-[11px] font-medium transition ${
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
                       selectedDomain === d
                         ? "bg-neutral-900 text-white"
                         : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
@@ -597,12 +582,12 @@ export function HomeView({
               </div>
             </div>
 
-            <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+            <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
               {directoryNodes.map((n) => (
                 <button
                   key={n.id}
                   onClick={() => onOpenArticle(n.id, n.id)}
-                  className="flex items-baseline justify-between gap-2 border-b border-neutral-100 py-1.5 text-left text-xs hover:bg-[#f8f9fa]"
+                  className="flex items-baseline justify-between gap-2 border-b border-neutral-100 py-1.5 text-left text-xs hover:bg-[#fafaf8]"
                 >
                   <span className="truncate font-medium text-[#0645ad] hover:underline">
                     {n.title}
@@ -615,29 +600,28 @@ export function HomeView({
             </div>
           </div>
 
-          {/* Ongoing Knowledge Pipeline Card */}
-          <div className="flex flex-col justify-between rounded-[4px] border border-neutral-300 bg-[#f8f9fa] p-5">
+          <div className="flex flex-col justify-between rounded-[5px] border border-neutral-200 bg-[#fafaf8] p-5">
             <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-neutral-700">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-neutral-700">
                 <Activity className="h-3.5 w-3.5 text-[#0645ad]" />
-                Living Knowledge Graph
+                Ongoing Knowledge Pipeline
               </div>
               <h3 className="mt-2 font-wiki-serif text-lg font-bold text-neutral-950">
-                Ongoing Updates &amp; Paper Import
+                Continuously Growing Atlas
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
-                DAGpedia runs recurring processes to poll arXiv feeds, decompose new
-                papers into atomic topics, discover missing 1-step connections, resolve
-                unsatisfied dependencies, and enrich thin articles.
+                Automated processes poll live arXiv feeds, decompose new papers into
+                atomic concepts, discover missing 1-step connections, and deepen thin
+                monograph articles.
               </p>
-              <ul className="mt-3 space-y-1.5 text-xs text-neutral-700">
+              <ul className="mt-3.5 space-y-2 text-xs text-neutral-700">
                 <li className="flex items-center gap-2">
                   <Sparkles className="h-3.5 w-3.5 text-[#0645ad]" />
-                  Live arXiv category feeds (ML, Optimization, Quantum, Bio, Physics)
+                  Live arXiv category feeds across 7 domains
                 </li>
                 <li className="flex items-center gap-2">
                   <Compass className="h-3.5 w-3.5 text-[#0645ad]" />
-                  Strict DAG connection discovery (zero cycles, zero leaps &gt; 1)
+                  Strict DAG connection discovery (zero cycles, leap ≤ 1)
                 </li>
               </ul>
             </div>

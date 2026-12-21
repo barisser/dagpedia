@@ -417,4 +417,25 @@ def test_hierarchical_leiden_clustering_and_expand():
         assert reb.json()["llm_named_count"] == data["llm_named_count"]
 
 
+def test_local_pathway_window_and_random_spotlight():
+    """Verify O(depth) bounded local pathway window & random spotlight endpoints."""
+    with TestClient(app) as client:
+        rnd = client.get("/api/nodes/random/spotlight?min_difficulty=4&spine_len=4")
+        assert rnd.status_code == 200
+        rdata = rnd.json()
+        assert rdata["focus"]["difficulty"] >= 4
+        assert len(rdata["spine"]) >= 1
+        assert len(rdata["spine"]) <= 4
+        assert rdata["total_ancestors"] >= len(rdata["spine"])
+
+        # Walk backward into the earliest visible spine card
+        prev_id = rdata["spine"][0]["id"]
+        stepped = client.get(f"/api/nodes/{prev_id}/pathway?spine_len=4")
+        assert stepped.status_code == 200
+        sdata = stepped.json()
+        assert sdata["focus"]["id"] == prev_id
+        assert len(sdata["unlocks"]) >= 1
+
+
+
 

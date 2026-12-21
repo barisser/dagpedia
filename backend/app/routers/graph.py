@@ -1,3 +1,6 @@
+import random
+
+import networkx as nx
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
@@ -13,6 +16,8 @@ from app.schemas import (
     ConceptNodeOut,
     EnrichNodeRequest,
     GraphPayloadOut,
+    PathwayNodeSummary,
+    PathwayWindowOut,
     SearchResultOut,
 )
 from app.services.clustering import (
@@ -132,6 +137,209 @@ def search_nodes(
 ):
     g, node_map, _ = load_graph_from_db(db)
     return search_concepts(g, node_map, query=q, domain=domain, limit=limit)
+
+
+def _pathway_summary(
+    node: ConceptNode,
+    g: nx.DiGraph,
+    depths: dict[str, int],
+    rationale: str | None = None,
+) -> PathwayNodeSummary:
+    return PathwayNodeSummary(
+        id=node.id,
+        title=node.title,
+        domain=node.domain,
+        subdomain=node.subdomain,
+        summary=node.summary,
+        difficulty=node.difficulty,
+        estimated_hours=node.estimated_hours,
+        is_frontier=bool(node.is_frontier),
+        depth=depths.get(node.id, 0),
+        prereq_count=g.in_degree(node.id),
+        unlock_count=g.out_degree(node.id),
+        rationale=rationale,
+    )
+
+
+def _build_pathway_window(
+    g: nx.DiGraph,
+    node_map: dict[str, ConceptNode],
+    depths: dict[str, int],
+    focus_id: str,
+    spine_len: int = 4,
+) -> PathwayWindowOut:
+    """
+    Build a bounded O(depth) local pathway window around focus_id so the stylized
+    navigator stays instantaneous even on a 1,000,000-node DAG.
+    """
+    focus_node = node_map[focus_id]
+
+    # Walk backward along the canonical backbone spine (preferring required edges & deepest chains)
+    spine_ids: list[str] = []
+    spine_rationales: dict[str, str | None] = {}
+    curr = focus_id
+    visited = {focus_id}
+    while len(spine_ids) < spine_len:
+        preds = [p for p in g.predecessors(curr) if p in node_map and p not in visited]
+        if not preds:
+            break
+        preds.sort(
+            key=lambda p: (
+                1 if g.edges[p, curr].get("strength") == "required" else 0,
+                depths.get(p, 0),
+                g.in_degree(p),
+                p,
+            ),
+            reverse=True,
+        )
+        chosen = preds[0]
+        spine_ids.append(chosen)
+        spine_rationales[chosen] = g.edges[chosen, curr].get("rationale")
+        visited.add(chosen)
+        curr = chosen
+
+    # Count how many deeper steps still lie behind the leftmost spine node
+    hidden_earlier = 0
+    if spine_ids:
+        tail = spine_ids[-1]
+        hidden_earlier = len(nx.ancestors(g, tail))
+
+    spine_ids.reverse()  # Left-to-right: earliest -> immediate main prerequisite
+    spine = [
+        _pathway_summary(node_map[pid], g, depths, rationale=spine_rationales.get(pid))
+        for pid in spine_ids
+    ]
+
+    # Side prerequisites converging directly into focus_id (excluding the main spine parent)
+    main_parent = spine_ids[-1] if spine_ids else None
+    other_preds = [
+        p for p in g.predecessors(focus_id) if p in node_map and p != main_parent
+    ]
+    other_preds.sort(
+        key=lambda p: (
+            1 if g.edges[p, focus_id].get("strength") == "required" else 0,
+            depths.get(p, 0),
+            node_map[p].title,
+        ),
+        reverse=True,
+    )
+    side_prereqs = [
+        _pathway_summary(
+            node_map[p],
+            g,
+            depths,
+            rationale=g.edges[p, focus_id].get("rationale"),
+        )
+        for p in other_preds[:4]
+    ]
+
+    # Alternate branches off each spine node so learners can pivot laterally across the DAG
+    alternate_branches: dict[str, list[PathwayNodeSummary]] = {}
+    spine_set = set(spine_ids)
+    for sid in spine_ids:
+        alts = [p for p in g.predecessors(sid) if p in node_map and p not in spine_set]
+        if alts:
+            alts.sort(key=lambda p: (depths.get(p, 0), g.out_degree(p)), reverse=True)
+            alternate_branches[sid] = [
+                _pathway_summary(
+                    node_map[p],
+                    g,
+                    depths,
+                    rationale=g.edges[p, sid].get("rationale"),
+                )
+                for p in alts[:4]
+            ]
+
+    # Direct unlocks extending rightward into deeper topics / frontier
+    succs = [u for u in g.successors(focus_id) if u in node_map]
+    succs.sort(
+        key=lambda u: (
+            1 if node_map[u].is_frontier else 0,
+            g.out_degree(u),
+            node_map[u].difficulty,
+            node_map[u].title,
+        ),
+        reverse=True,
+    )
+    unlocks = [
+        _pathway_summary(
+            node_map[u],
+            g,
+            depths,
+            rationale=g.edges[focus_id, u].get("rationale"),
+        )
+        for u in succs[:4]
+    ]
+
+    ancestors = nx.ancestors(g, focus_id)
+    descendants = nx.descendants(g, focus_id)
+    cone_hours = round(
+        sum(node_map[nid].estimated_hours for nid in (ancestors | {focus_id}) if nid in node_map),
+        1,
+    )
+
+    return PathwayWindowOut(
+        focus=_pathway_summary(focus_node, g, depths),
+        spine=spine,
+        hidden_earlier_steps=hidden_earlier,
+        side_prereqs=side_prereqs,
+        unlocks=unlocks,
+        alternate_branches=alternate_branches,
+        total_ancestors=len(ancestors),
+        total_descendants=len(descendants),
+        estimated_cone_hours=cone_hours,
+    )
+
+
+@router.get("/nodes/random/spotlight", response_model=PathwayWindowOut)
+def get_random_spotlight_pathway(
+    domain: str | None = Query(default=None),
+    min_difficulty: int = Query(default=3, ge=1, le=5),
+    exclude: str | None = Query(default=None),
+    spine_len: int = Query(default=4, ge=1, le=8),
+    db: Session = Depends(get_db),
+):
+    """Pick a random rich concept card and return its bounded stylized DAG pathway window."""
+    g, node_map, _ = load_graph_from_db(db)
+    if not node_map:
+        raise HTTPException(status_code=404, detail="Knowledge graph is empty")
+    depths = compute_depths(g)
+
+    excluded = {s.strip() for s in (exclude or "").split(",") if s.strip()}
+    candidates = [
+        n
+        for n in node_map.values()
+        if n.id not in excluded
+        and n.difficulty >= min_difficulty
+        and (not domain or n.domain.lower() == domain.lower())
+        and g.in_degree(n.id) >= 1
+    ]
+    if not candidates:
+        candidates = [
+            n
+            for n in node_map.values()
+            if n.id not in excluded
+            and (not domain or n.domain.lower() == domain.lower())
+        ]
+    if not candidates:
+        candidates = list(node_map.values())
+
+    chosen = random.choice(candidates)
+    return _build_pathway_window(g, node_map, depths, chosen.id, spine_len=spine_len)
+
+
+@router.get("/nodes/{node_id}/pathway", response_model=PathwayWindowOut)
+def get_node_pathway(
+    node_id: str,
+    spine_len: int = Query(default=4, ge=1, le=8),
+    db: Session = Depends(get_db),
+):
+    """Return a bounded O(depth) stylized DAG pathway window centered on node_id."""
+    g, node_map, _ = load_graph_from_db(db)
+    if node_id not in node_map:
+        raise HTTPException(status_code=404, detail="Concept node not found")
+    depths = compute_depths(g)
+    return _build_pathway_window(g, node_map, depths, node_id, spine_len=spine_len)
 
 
 @router.get("/nodes/{node_id}", response_model=ConceptNodeOut)
